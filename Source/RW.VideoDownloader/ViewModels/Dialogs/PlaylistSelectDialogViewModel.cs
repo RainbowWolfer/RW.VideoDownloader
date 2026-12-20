@@ -36,7 +36,7 @@ public sealed record PlaylistSelectionResult(
 	bool CreateSubfolder);
 
 public sealed partial class PlaylistSelectDialogViewModel : ObservableObject {
-	private readonly Window dialogWindow;
+	private readonly Window? dialogWindow;
 	private readonly IWindowInteractionService interactionService;
 	private readonly List<SelectablePlaylistEntry> allEntries;
 
@@ -69,7 +69,7 @@ public sealed partial class PlaylistSelectDialogViewModel : ObservableObject {
 
 	public PlaylistSelectDialogViewModel(
 		MediaParseResult playlist,
-		Window dialogWindow,
+		Window? dialogWindow,
 		IWindowInteractionService interactionService) {
 
 		this.dialogWindow = dialogWindow;
@@ -143,9 +143,9 @@ public sealed partial class PlaylistSelectDialogViewModel : ObservableObject {
 			.Select(e => e.Entry)
 			.ToList();
 
-		dialogWindow.Close(new PlaylistSelectionResult(chosen, SelectedPreset, SaveDirectory, CreateSubfolder));
+		dialogWindow?.Close(new PlaylistSelectionResult(chosen, SelectedPreset, SaveDirectory, CreateSubfolder));
 	}
 
 	[RelayCommand]
-	private void Cancel() => dialogWindow.Close(null);
+	private void Cancel() => dialogWindow?.Close(null);
 }

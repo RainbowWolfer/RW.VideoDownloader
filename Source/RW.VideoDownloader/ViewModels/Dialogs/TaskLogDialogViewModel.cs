@@ -10,7 +10,7 @@ namespace RW.VideoDownloader.ViewModels.Dialogs;
 
 public sealed partial class TaskLogDialogViewModel : ObservableObject {
 	private readonly DownloadTaskItem task;
-	private readonly Window dialogWindow;
+	private readonly Window? dialogWindow;
 	private readonly IWindowInteractionService interactionService;
 
 	public string TaskTitle => task.Title;
@@ -25,7 +25,7 @@ public sealed partial class TaskLogDialogViewModel : ObservableObject {
 
 	public TaskLogDialogViewModel(
 		DownloadTaskItem task,
-		Window dialogWindow,
+		Window? dialogWindow,
 		IWindowInteractionService interactionService) {
 
 		this.task = task;
@@ -47,5 +47,5 @@ public sealed partial class TaskLogDialogViewModel : ObservableObject {
 	}
 
 	[RelayCommand]
-	private void Close() => dialogWindow.Close();
+	private void Close() => dialogWindow?.Close();
 }

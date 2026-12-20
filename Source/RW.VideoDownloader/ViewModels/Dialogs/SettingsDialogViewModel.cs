@@ -20,7 +20,7 @@ public sealed record NamedOption<T>(T Value, string Label) {
 }
 
 public sealed partial class SettingsDialogViewModel : ObservableObject {
-	private readonly Window dialogWindow;
+	private readonly Window? dialogWindow;
 	private readonly IWindowInteractionService interactionService;
 	private CancellationTokenSource? testCts;
 
@@ -98,7 +98,7 @@ public sealed partial class SettingsDialogViewModel : ObservableObject {
 		}
 	}
 
-	public SettingsDialogViewModel(Window dialogWindow, IWindowInteractionService interactionService) {
+	public SettingsDialogViewModel(Window? dialogWindow, IWindowInteractionService interactionService) {
 		this.dialogWindow = dialogWindow;
 		this.interactionService = interactionService;
 
@@ -122,7 +122,9 @@ public sealed partial class SettingsDialogViewModel : ObservableObject {
 		customYtDlpPath = model.CustomYtDlpPath;
 		customFfmpegPath = model.CustomFfmpegPath;
 
-		dialogWindow.Closed += (_, _) => CancelProxyTest();
+		if (dialogWindow is not null) {
+			dialogWindow.Closed += (_, _) => CancelProxyTest();
+		}
 	}
 
 	private AppSettingsModel BuildDraftModel() => new() {
@@ -221,11 +223,11 @@ public sealed partial class SettingsDialogViewModel : ObservableObject {
 		AppSettingsModel draft = BuildDraftModel();
 		AppSettingsService.Instance.UpdateAndSave(draft);
 		App.ApplyThemeMode(draft.ThemeMode);
-		dialogWindow.Close(true);
+		dialogWindow?.Close(true);
 	}
 
 	[RelayCommand]
-	private void Cancel() => dialogWindow.Close(false);
+	private void Cancel() => dialogWindow?.Close(false);
 
 	private void CancelProxyTest() {
 		if (testCts is null) {

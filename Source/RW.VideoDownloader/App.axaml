@@ -3,8 +3,9 @@
 	1. 文件扩展名为 .axaml，根命名空间为 https://github.com/avaloniaui；
 	2. RequestedThemeVariant 原生控制深浅色（Default 跟随系统 / Light / Dark），无需像 WPF 那样手动换肤或重挂字典；
 	3. WPF 把 Style 和画刷都放进 <Application.Resources>，而 Avalonia 严格分离：
-	   - <Application.Resources>：只放纯资源（画刷、圆角、数值、Converter）；
-	   - <Application.Styles>：按顺序加载样式表（类似 CSS <link>），后加载的可覆盖前加载的控件样式。
+	   - <Application.Resources>：只放纯资源（画刷、圆角、阴影、Converter），通过 <ResourceInclude> 合并；
+	   - <Application.Styles>：按 CSS 层叠顺序加载样式表（后加载的覆盖先加载的），因此依赖 ControlStyles 的
+	     BadgeStyles.axaml（含 ToolChip 内部按钮微调）必须放在 ControlStyles.axaml 之后。
 -->
 <Application
 	x:Class="RW.VideoDownloader.App"
@@ -13,10 +14,20 @@
 	xmlns:semi="https://irihi.tech/semi"
 	Name="RW.VideoDownloader"
 	RequestedThemeVariant="Default">
+	<Application.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.MergedDictionaries>
+				<ResourceInclude Source="avares://RW.VideoDownloader/Styles/ThemeResources.axaml" />
+			</ResourceDictionary.MergedDictionaries>
+		</ResourceDictionary>
+	</Application.Resources>
+
 	<Application.Styles>
 		<!-- 先加载 Semi.Avalonia 第三方基础主题（类似 WPF 引入 HandyControl 主题） -->
 		<semi:SemiTheme Locale="zh-CN" />
-		<!-- 再引入本项目自定义样式表与 ThemeDictionaries，使用 avares:// 协议定位嵌入资源 -->
-		<StyleInclude Source="avares://RW.VideoDownloader/Assets/SharedStyles.axaml" />
+		<!-- 按职责拆分并自带 Design.PreviewWith 的模块化样式表 -->
+		<StyleInclude Source="avares://RW.VideoDownloader/Styles/ContainerStyles.axaml" />
+		<StyleInclude Source="avares://RW.VideoDownloader/Styles/ControlStyles.axaml" />
+		<StyleInclude Source="avares://RW.VideoDownloader/Styles/BadgeStyles.axaml" />
 	</Application.Styles>
 </Application>

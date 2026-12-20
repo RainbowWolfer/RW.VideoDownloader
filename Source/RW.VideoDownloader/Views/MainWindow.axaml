@@ -16,6 +16,7 @@
 	xmlns:models="using:RW.VideoDownloader.Core.Models"
 	xmlns:vm="using:RW.VideoDownloader.ViewModels"
 	x:DataType="vm:MainWindowViewModel"
+	Design.DataContext="{x:Static vm:DesignData.MainWindow}"
 	Title="RW.VideoDownloader"
 	Width="1040"
 	Height="780"

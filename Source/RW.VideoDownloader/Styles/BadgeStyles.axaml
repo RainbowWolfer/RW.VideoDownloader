@@ -1,0 +1,173 @@
+<!--
+	徽章与状态胶囊样式（BadgeStyles.axaml）：
+	存放 PillBadge、StatusBadge、QualityBadge 与顶栏 ToolChip 样式。
+	注意：本文件含 Border.ToolChip.Ready Button.CompactAction 后代覆盖规则，
+	因此在 App.axaml 的 <Application.Styles> 中必须排在 ControlStyles.axaml 之后（后加载覆盖先加载）。
+-->
+<Styles
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:ic="using:FluentIcons.Avalonia">
+
+	<Design.PreviewWith>
+		<Border
+			Width="560"
+			Padding="20"
+			Background="{DynamicResource AppWindowBgBrush}">
+			<Border Classes="Card">
+				<StackPanel Spacing="16">
+					<!-- 状态徽章 -->
+					<StackPanel Spacing="8">
+						<TextBlock Text="StatusBadge（切换状态类名自动联动子 TextBlock 配色）" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
+						<WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+							<Border Classes="StatusBadge"><TextBlock Text="已取消" /></Border>
+							<Border Classes="StatusBadge Queued"><TextBlock Text="排队中" /></Border>
+							<Border Classes="StatusBadge Active"><TextBlock Text="下载中" /></Border>
+							<Border Classes="StatusBadge Completed"><TextBlock Text="已完成" /></Border>
+							<Border Classes="StatusBadge Failed"><TextBlock Text="失败" /></Border>
+						</WrapPanel>
+					</StackPanel>
+
+					<!-- 画质徽章 -->
+					<StackPanel Spacing="8">
+						<TextBlock Text="QualityBadge" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
+						<WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+							<Border Classes="QualityBadge"><TextBlock Text="最佳" /></Border>
+							<Border Classes="QualityBadge"><TextBlock Text="4K" /></Border>
+							<Border Classes="QualityBadge"><TextBlock Text="1080p" /></Border>
+							<Border Classes="QualityBadge"><TextBlock Text="MP3" /></Border>
+						</WrapPanel>
+					</StackPanel>
+
+					<!-- 工具链胶囊 -->
+					<StackPanel Spacing="8">
+						<TextBlock Text="ToolChip（.Ready / .Missing / 默认）" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
+						<WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+							<Border Classes="ToolChip Ready">
+								<StackPanel Orientation="Horizontal" Spacing="7">
+									<ic:FluentIcon Icon="CheckmarkCircle" IconSize="Size16" Foreground="{DynamicResource AppSuccessFgBrush}" />
+									<TextBlock Text="yt-dlp 2026.12.12" FontSize="12" FontWeight="Medium" VerticalAlignment="Center" />
+									<Button Classes="CompactAction" MinHeight="22" Padding="7,1" FontSize="11.5">
+										<StackPanel Orientation="Horizontal" Spacing="4">
+											<ic:FluentIcon Icon="ArrowSync" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+											<TextBlock Text="更新" VerticalAlignment="Center" />
+										</StackPanel>
+									</Button>
+								</StackPanel>
+							</Border>
+
+							<Border Classes="ToolChip Missing">
+								<StackPanel Orientation="Horizontal" Spacing="7">
+									<ic:FluentIcon Icon="Warning" IconSize="Size16" Foreground="{DynamicResource AppWarningFgBrush}" />
+									<TextBlock Text="ffmpeg 未安装" FontSize="12" FontWeight="Medium" VerticalAlignment="Center" />
+									<Button Classes="CompactAction" MinHeight="22" Padding="7,1" FontSize="11.5">
+										<StackPanel Orientation="Horizontal" Spacing="4">
+											<ic:FluentIcon Icon="ArrowDownload" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+											<TextBlock Text="获取" VerticalAlignment="Center" />
+										</StackPanel>
+									</Button>
+								</StackPanel>
+							</Border>
+
+							<Border Classes="ToolChip">
+								<StackPanel Orientation="Horizontal" Spacing="5">
+									<ic:FluentIcon Icon="Globe" IconSize="Size16" Foreground="{DynamicResource AppTextMutedBrush}" />
+									<TextBlock Text="系统代理" FontSize="12" Foreground="{DynamicResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
+								</StackPanel>
+							</Border>
+						</WrapPanel>
+					</StackPanel>
+				</StackPanel>
+			</Border>
+		</Border>
+	</Design.PreviewWith>
+
+	<Style Selector="Border.PillBadge">
+		<Setter Property="CornerRadius" Value="999" />
+		<Setter Property="Padding" Value="8,3" />
+		<Setter Property="VerticalAlignment" Value="Center" />
+	</Style>
+
+	<!--
+		复合类 + 子元素选择器示范：
+		在 XAML 中只需根据状态给外层 Border 切换 .Queued / .Active / .Completed / .Failed，
+		下方 > TextBlock 会自动联动前景色，并且切深浅色主题时零代码即时生效（完全替代 WPF DataTrigger + Brush Converter）。
+	-->
+	<Style Selector="Border.StatusBadge">
+		<Setter Property="CornerRadius" Value="999" />
+		<Setter Property="Padding" Value="8,2" />
+		<Setter Property="VerticalAlignment" Value="Center" />
+		<Setter Property="Background" Value="{DynamicResource AppNeutralBgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge > TextBlock">
+		<Setter Property="FontSize" Value="11.5" />
+		<Setter Property="FontWeight" Value="Medium" />
+		<Setter Property="Foreground" Value="{DynamicResource AppNeutralFgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge.Queued">
+		<Setter Property="Background" Value="{DynamicResource AppWarningBgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge.Queued > TextBlock">
+		<Setter Property="Foreground" Value="{DynamicResource AppWarningFgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge.Active">
+		<Setter Property="Background" Value="{DynamicResource AppInfoBgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge.Active > TextBlock">
+		<Setter Property="Foreground" Value="{DynamicResource AppInfoFgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge.Completed">
+		<Setter Property="Background" Value="{DynamicResource AppSuccessBgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge.Completed > TextBlock">
+		<Setter Property="Foreground" Value="{DynamicResource AppSuccessFgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge.Failed">
+		<Setter Property="Background" Value="{DynamicResource AppDangerBgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge.Failed > TextBlock">
+		<Setter Property="Foreground" Value="{DynamicResource AppDangerFgBrush}" />
+	</Style>
+
+	<Style Selector="Border.QualityBadge">
+		<Setter Property="CornerRadius" Value="6" />
+		<Setter Property="Padding" Value="6,2" />
+		<Setter Property="VerticalAlignment" Value="Center" />
+		<Setter Property="Background" Value="{DynamicResource AppAccentSoftBgBrush}" />
+	</Style>
+	<Style Selector="Border.QualityBadge > TextBlock">
+		<Setter Property="FontSize" Value="11.5" />
+		<Setter Property="FontWeight" Value="SemiBold" />
+		<Setter Property="Foreground" Value="{DynamicResource AppAccentSoftFgBrush}" />
+	</Style>
+
+	<Style Selector="Border.ToolChip">
+		<Setter Property="Background" Value="{DynamicResource AppSubtleBgBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="8" />
+		<Setter Property="Padding" Value="9,4" />
+		<Setter Property="VerticalAlignment" Value="Center" />
+	</Style>
+	<Style Selector="Border.ToolChip.Ready">
+		<Setter Property="Background" Value="{DynamicResource AppSuccessBgBrush}" />
+		<Setter Property="BorderBrush" Value="Transparent" />
+	</Style>
+	<Style Selector="Border.ToolChip.Ready TextBlock">
+		<Setter Property="Foreground" Value="{DynamicResource AppSuccessFgBrush}" />
+	</Style>
+	<Style Selector="Border.ToolChip.Missing">
+		<Setter Property="Background" Value="{DynamicResource AppWarningBgBrush}" />
+		<Setter Property="BorderBrush" Value="Transparent" />
+	</Style>
+	<Style Selector="Border.ToolChip.Missing TextBlock">
+		<Setter Property="Foreground" Value="{DynamicResource AppWarningFgBrush}" />
+	</Style>
+
+	<!-- 后代选择器（空格表示任意层级后代，> 表示直接子元素）：仅微调绿标工具胶囊内的更新按钮外观 -->
+	<Style Selector="Border.ToolChip.Ready Button.CompactAction">
+		<Setter Property="Background" Value="{DynamicResource AppCardBgBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppSuccessFgBrush}" />
+	</Style>
+</Styles>

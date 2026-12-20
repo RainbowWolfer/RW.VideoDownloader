@@ -1,0 +1,151 @@
+<!--
+	色彩与阴影语义资源字典（ThemeResources.axaml）：
+	1. 遵循 Avalonia 官方分工：纯画刷 / 圆角 / 阴影等非控件样式资源放在 <ResourceDictionary>，
+	   由 App.axaml 的 <Application.Resources> 通过 <ResourceInclude> 引入；
+	2. ThemeDictionaries 按 Light / Dark 分组声明同名键，使用方必须用 {DynamicResource} 引用，
+	   这样切换 RequestedThemeVariant 时所有界面无需重载字典即可即时换肤；
+	3. <Design.PreviewWith> 同样支持写在 <ResourceDictionary> 中，点击设计器右上角太阳/月亮按钮即可实时核对深浅色对比度。
+-->
+<ResourceDictionary
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+	<Design.PreviewWith>
+		<Border
+			Width="560"
+			Padding="20"
+			Background="{DynamicResource AppWindowBgBrush}">
+			<StackPanel Spacing="14">
+				<TextBlock Text="ThemeResources 色板预览（切换右上角深/浅色实时检查对比度）" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimaryBrush}" />
+
+				<!-- 背景与表面层级 -->
+				<StackPanel Spacing="6">
+					<TextBlock Text="表面层级" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
+					<UniformGrid Columns="4" ColumnSpacing="8">
+						<Border Height="54" CornerRadius="8" Background="{DynamicResource AppWindowBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1">
+							<TextBlock Text="Window" FontSize="11.5" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+						</Border>
+						<Border Height="54" CornerRadius="8" Background="{DynamicResource AppHeaderBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1">
+							<TextBlock Text="Header" FontSize="11.5" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+						</Border>
+						<Border Height="54" CornerRadius="8" Background="{DynamicResource AppCardBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1" BoxShadow="{DynamicResource AppCardShadow}">
+							<TextBlock Text="Card" FontSize="11.5" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+						</Border>
+						<Border Height="54" CornerRadius="8" Background="{DynamicResource AppSubtleBgBrush}" BorderBrush="{DynamicResource AppBorderStrongBrush}" BorderThickness="1">
+							<TextBlock Text="Subtle" FontSize="11.5" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+						</Border>
+					</UniformGrid>
+				</StackPanel>
+
+				<!-- 品牌强调与文字层级 -->
+				<StackPanel Spacing="6">
+					<TextBlock Text="品牌强调与文字层级" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
+					<Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+						<Border Grid.Column="0" CornerRadius="8" Padding="12,8" Background="{DynamicResource AppCardBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1">
+							<StackPanel Spacing="2">
+								<TextBlock Text="Primary 主标题文字" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimaryBrush}" />
+								<TextBlock Text="Secondary 次要说明文字" FontSize="11.5" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+								<TextBlock Text="Muted 辅助/时间文字" FontSize="11" Foreground="{DynamicResource AppTextMutedBrush}" />
+							</StackPanel>
+						</Border>
+						<Border Grid.Column="1" Width="96" CornerRadius="8" Padding="10,8" Background="{DynamicResource AppAccentBrush}">
+							<TextBlock Text="Accent" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="#FFFFFF" />
+						</Border>
+						<Border Grid.Column="2" Width="96" CornerRadius="8" Padding="10,8" Background="{DynamicResource AppAccentSoftBgBrush}">
+							<TextBlock Text="AccentSoft" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppAccentSoftFgBrush}" />
+						</Border>
+					</Grid>
+				</StackPanel>
+
+				<!-- 语义状态色 -->
+				<StackPanel Spacing="6">
+					<TextBlock Text="语义状态色（背景 / 前景配对）" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
+					<UniformGrid Columns="5" ColumnSpacing="8">
+						<Border Height="40" CornerRadius="8" Background="{DynamicResource AppSuccessBgBrush}">
+							<TextBlock Text="Success" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppSuccessFgBrush}" />
+						</Border>
+						<Border Height="40" CornerRadius="8" Background="{DynamicResource AppInfoBgBrush}">
+							<TextBlock Text="Info" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppInfoFgBrush}" />
+						</Border>
+						<Border Height="40" CornerRadius="8" Background="{DynamicResource AppWarningBgBrush}">
+							<TextBlock Text="Warning" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppWarningFgBrush}" />
+						</Border>
+						<Border Height="40" CornerRadius="8" Background="{DynamicResource AppDangerBgBrush}">
+							<TextBlock Text="Danger" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppDangerFgBrush}" />
+						</Border>
+						<Border Height="40" CornerRadius="8" Background="{DynamicResource AppNeutralBgBrush}">
+							<TextBlock Text="Neutral" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppNeutralFgBrush}" />
+						</Border>
+					</UniformGrid>
+				</StackPanel>
+			</StackPanel>
+		</Border>
+	</Design.PreviewWith>
+
+	<ResourceDictionary.ThemeDictionaries>
+		<ResourceDictionary x:Key="Light">
+			<SolidColorBrush x:Key="AppWindowBgBrush" Color="#F4F6F9" />
+			<SolidColorBrush x:Key="AppHeaderBgBrush" Color="#FFFFFF" />
+			<SolidColorBrush x:Key="AppCardBgBrush" Color="#FFFFFF" />
+			<SolidColorBrush x:Key="AppSubtleBgBrush" Color="#F0F3F7" />
+			<SolidColorBrush x:Key="AppBorderBrush" Color="#E2E8F0" />
+			<SolidColorBrush x:Key="AppBorderStrongBrush" Color="#CBD5E1" />
+			<SolidColorBrush x:Key="AppTextPrimaryBrush" Color="#0F172A" />
+			<SolidColorBrush x:Key="AppTextSecondaryBrush" Color="#475569" />
+			<SolidColorBrush x:Key="AppTextMutedBrush" Color="#64748B" />
+			<SolidColorBrush x:Key="AppAccentBrush" Color="#0F766E" />
+			<SolidColorBrush x:Key="AppAccentHoverBrush" Color="#0D9488" />
+			<SolidColorBrush x:Key="AppAccentPressedBrush" Color="#115E59" />
+			<SolidColorBrush x:Key="AppAccentSoftBgBrush" Color="#CCFBF1" />
+			<SolidColorBrush x:Key="AppAccentSoftFgBrush" Color="#0F766E" />
+			<SolidColorBrush x:Key="AppSuccessBgBrush" Color="#DCFCE7" />
+			<SolidColorBrush x:Key="AppSuccessFgBrush" Color="#166534" />
+			<SolidColorBrush x:Key="AppWarningBgBrush" Color="#FEF3C7" />
+			<SolidColorBrush x:Key="AppWarningFgBrush" Color="#92400E" />
+			<SolidColorBrush x:Key="AppDangerBgBrush" Color="#FEE2E2" />
+			<SolidColorBrush x:Key="AppDangerFgBrush" Color="#991B1B" />
+			<SolidColorBrush x:Key="AppInfoBgBrush" Color="#DBEAFE" />
+			<SolidColorBrush x:Key="AppInfoFgBrush" Color="#1E40AF" />
+			<SolidColorBrush x:Key="AppNeutralBgBrush" Color="#E2E8F0" />
+			<SolidColorBrush x:Key="AppNeutralFgBrush" Color="#334155" />
+			<SolidColorBrush x:Key="AppToastBgBrush" Color="#1E293B" />
+			<SolidColorBrush x:Key="AppToastFgBrush" Color="#F8FAFC" />
+			<!--
+				Avalonia Border 原生支持 BoxShadows（类似 CSS box-shadow）：
+				相比 WPF 的 DropShadowEffect（会触发整棵子树离屏光栅化、文字发虚且耗 GPU），
+				BoxShadows 由 Skia 硬件直绘，锐利且性能高。
+			-->
+			<BoxShadows x:Key="AppCardShadow">0 1 3 0 #0D0F172A, 0 1 2 -1 #080F172A</BoxShadows>
+		</ResourceDictionary>
+
+		<ResourceDictionary x:Key="Dark">
+			<SolidColorBrush x:Key="AppWindowBgBrush" Color="#0F141B" />
+			<SolidColorBrush x:Key="AppHeaderBgBrush" Color="#161D27" />
+			<SolidColorBrush x:Key="AppCardBgBrush" Color="#171F2A" />
+			<SolidColorBrush x:Key="AppSubtleBgBrush" Color="#202A37" />
+			<SolidColorBrush x:Key="AppBorderBrush" Color="#273242" />
+			<SolidColorBrush x:Key="AppBorderStrongBrush" Color="#36455A" />
+			<SolidColorBrush x:Key="AppTextPrimaryBrush" Color="#F1F5F9" />
+			<SolidColorBrush x:Key="AppTextSecondaryBrush" Color="#CBD5E1" />
+			<SolidColorBrush x:Key="AppTextMutedBrush" Color="#94A3B8" />
+			<SolidColorBrush x:Key="AppAccentBrush" Color="#0D9488" />
+			<SolidColorBrush x:Key="AppAccentHoverBrush" Color="#14B8A6" />
+			<SolidColorBrush x:Key="AppAccentPressedBrush" Color="#0F766E" />
+			<SolidColorBrush x:Key="AppAccentSoftBgBrush" Color="#134E4A" />
+			<SolidColorBrush x:Key="AppAccentSoftFgBrush" Color="#99F6E4" />
+			<SolidColorBrush x:Key="AppSuccessBgBrush" Color="#14532D" />
+			<SolidColorBrush x:Key="AppSuccessFgBrush" Color="#86EFAC" />
+			<SolidColorBrush x:Key="AppWarningBgBrush" Color="#451A03" />
+			<SolidColorBrush x:Key="AppWarningFgBrush" Color="#FCD34D" />
+			<SolidColorBrush x:Key="AppDangerBgBrush" Color="#450A0A" />
+			<SolidColorBrush x:Key="AppDangerFgBrush" Color="#FCA5A5" />
+			<SolidColorBrush x:Key="AppInfoBgBrush" Color="#172554" />
+			<SolidColorBrush x:Key="AppInfoFgBrush" Color="#93C5FD" />
+			<SolidColorBrush x:Key="AppNeutralBgBrush" Color="#273242" />
+			<SolidColorBrush x:Key="AppNeutralFgBrush" Color="#CBD5E1" />
+			<SolidColorBrush x:Key="AppToastBgBrush" Color="#F1F5F9" />
+			<SolidColorBrush x:Key="AppToastFgBrush" Color="#0F172A" />
+			<BoxShadows x:Key="AppCardShadow">0 2 8 0 #33000000</BoxShadows>
+		</ResourceDictionary>
+	</ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

@@ -118,4 +118,24 @@ public class MainWindowHeadlessTests {
 		Assert.Contains("line 1", logVm.LogContent);
 		logDialog.Close();
 	}
+
+	[AvaloniaFact]
+	public void DesignData_ViewModels_PopulateCleanly() {
+		DownloadQueueService.Instance.Tasks.Clear();
+
+		MainWindowViewModel mainVm = DesignData.MainWindow;
+		Assert.NotNull(mainVm.ParsedMedia);
+		Assert.True(mainVm.AllCount >= 4);
+
+		SettingsDialogViewModel settingsVm = DesignData.SettingsDialog;
+		Assert.NotEmpty(settingsVm.ProxyTestResult);
+
+		PlaylistSelectDialogViewModel playlistVm = DesignData.PlaylistSelectDialog;
+		Assert.Equal(4, playlistVm.TotalCount);
+
+		TaskLogDialogViewModel logVm = DesignData.TaskLogDialog;
+		Assert.Contains("[RW_DL]", logVm.LogContent);
+
+		DownloadQueueService.Instance.Tasks.Clear();
+	}
 }

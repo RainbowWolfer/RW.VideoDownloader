@@ -1,0 +1,194 @@
+<!--
+	基础交互控件样式（ControlStyles.axaml）：
+	存放 Button（主次/紧凑/危险/筛选标签）、TextBox、ComboBox 与 ProgressBar 样式。
+	设计预览集中展示所有按钮态、输入控件与进度条，方便独立调色与调试交互反馈。
+-->
+<Styles
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:ic="using:FluentIcons.Avalonia">
+
+	<Design.PreviewWith>
+		<Border
+			Width="560"
+			Padding="20"
+			Background="{DynamicResource AppWindowBgBrush}">
+			<Border Classes="Card">
+				<StackPanel Spacing="16">
+					<!-- 按钮族 -->
+					<StackPanel Spacing="8">
+						<TextBlock Text="Button 样式" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
+						<WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
+							<Button Classes="AccentPrimary">
+								<StackPanel Orientation="Horizontal" Spacing="5">
+									<ic:FluentIcon Icon="Search" IconSize="Size16" VerticalAlignment="Center" />
+									<TextBlock Text="AccentPrimary" VerticalAlignment="Center" />
+								</StackPanel>
+							</Button>
+							<Button Classes="AccentPrimary" IsEnabled="False" Content="禁用态" />
+							<Button Classes="SoftAction" Content="SoftAction" />
+							<Button Classes="CompactAction">
+								<StackPanel Orientation="Horizontal" Spacing="4">
+									<ic:FluentIcon Icon="FolderOpen" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+									<TextBlock Text="CompactAction" VerticalAlignment="Center" />
+								</StackPanel>
+							</Button>
+							<Button Classes="DangerCompact">
+								<StackPanel Orientation="Horizontal" Spacing="4">
+									<ic:FluentIcon Icon="Stop" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+									<TextBlock Text="DangerCompact" VerticalAlignment="Center" />
+								</StackPanel>
+							</Button>
+						</WrapPanel>
+					</StackPanel>
+
+					<!-- 筛选标签 -->
+					<StackPanel Spacing="8">
+						<TextBlock Text="FilterTab 筛选胶囊（.Selected 切换选中态）" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
+						<StackPanel Orientation="Horizontal" Spacing="6">
+							<Button Classes="FilterTab Selected" Content="全部 (4)" />
+							<Button Classes="FilterTab" Content="进行中 (2)" />
+							<Button Classes="FilterTab" Content="已完成 (1)" />
+							<Button Classes="FilterTab" Content="失败/取消 (1)" />
+						</StackPanel>
+					</StackPanel>
+
+					<!-- 输入与下拉 -->
+					<StackPanel Spacing="8">
+						<TextBlock Text="TextBox.CleanInput / ComboBox.CleanCombo" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
+						<Grid ColumnDefinitions="*,180" ColumnSpacing="10">
+							<TextBox Grid.Column="0" Classes="CleanInput" PlaceholderText="粘贴视频或播放列表链接..." />
+							<ComboBox Grid.Column="1" Classes="CleanCombo" HorizontalAlignment="Stretch" SelectedIndex="0">
+								<ComboBoxItem Content="最佳画质 (MP4)" />
+								<ComboBoxItem Content="1080p 高清" />
+								<ComboBoxItem Content="仅音频 (MP3)" />
+							</ComboBox>
+						</Grid>
+					</StackPanel>
+
+					<!-- 进度条 -->
+					<StackPanel Spacing="8">
+						<TextBlock Text="ProgressBar（统一品牌强调色）" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
+						<ProgressBar Minimum="0" Maximum="100" Height="6" Value="64" />
+					</StackPanel>
+				</StackPanel>
+			</Border>
+		</Border>
+	</Design.PreviewWith>
+
+	<Style Selector="Button.AccentPrimary">
+		<Setter Property="Background" Value="{DynamicResource AppAccentBrush}" />
+		<Setter Property="Foreground" Value="#FFFFFF" />
+		<Setter Property="BorderThickness" Value="0" />
+		<Setter Property="CornerRadius" Value="8" />
+		<Setter Property="MinHeight" Value="34" />
+		<Setter Property="Padding" Value="14,6" />
+		<Setter Property="FontWeight" Value="SemiBold" />
+		<Setter Property="Cursor" Value="Hand" />
+	</Style>
+	<!--
+		【Avalonia 高频避坑】为什么悬停样式必须写 /template/ ContentPresenter？
+		Semi.Avalonia 的 Button 默认模板在 :pointerover / :pressed 状态下是直接修改模板内部
+		ContentPresenter 的 Background，如果外层只写 Button.AccentPrimary:pointerover 的 Setter，
+		会被模板内部的 Setter 优先级压盖导致悬停无变化！
+		加上 /template/ ContentPresenter 穿透模板即可精准覆盖交互态。
+	-->
+	<Style Selector="Button.AccentPrimary:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppAccentHoverBrush}" />
+		<Setter Property="Foreground" Value="#FFFFFF" />
+	</Style>
+	<Style Selector="Button.AccentPrimary:pressed /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppAccentPressedBrush}" />
+		<Setter Property="Foreground" Value="#FFFFFF" />
+	</Style>
+	<Style Selector="Button.AccentPrimary:disabled /template/ ContentPresenter">
+		<Setter Property="Opacity" Value="0.48" />
+	</Style>
+
+	<Style Selector="Button.SoftAction">
+		<Setter Property="Background" Value="{DynamicResource AppSubtleBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="8" />
+		<Setter Property="MinHeight" Value="34" />
+		<Setter Property="Padding" Value="11,5" />
+		<Setter Property="Cursor" Value="Hand" />
+	</Style>
+	<Style Selector="Button.SoftAction:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppBorderBrush}" />
+	</Style>
+
+	<Style Selector="Button.CompactAction">
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="6" />
+		<Setter Property="MinHeight" Value="28" />
+		<Setter Property="Padding" Value="9,3" />
+		<Setter Property="FontSize" Value="12" />
+		<Setter Property="Cursor" Value="Hand" />
+	</Style>
+	<Style Selector="Button.CompactAction:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppSubtleBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}" />
+	</Style>
+
+	<Style Selector="Button.DangerCompact">
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="Foreground" Value="{DynamicResource AppDangerFgBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="6" />
+		<Setter Property="MinHeight" Value="28" />
+		<Setter Property="Padding" Value="9,3" />
+		<Setter Property="FontSize" Value="12" />
+		<Setter Property="Cursor" Value="Hand" />
+	</Style>
+	<Style Selector="Button.DangerCompact:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppDangerBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppDangerFgBrush}" />
+	</Style>
+
+	<Style Selector="Button.FilterTab">
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+		<Setter Property="BorderThickness" Value="0" />
+		<Setter Property="CornerRadius" Value="999" />
+		<Setter Property="MinHeight" Value="30" />
+		<Setter Property="Padding" Value="12,4" />
+		<Setter Property="FontSize" Value="12.5" />
+		<Setter Property="Cursor" Value="Hand" />
+	</Style>
+	<Style Selector="Button.FilterTab:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppSubtleBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}" />
+	</Style>
+	<Style Selector="Button.FilterTab.Selected">
+		<Setter Property="Background" Value="{DynamicResource AppAccentSoftBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppAccentSoftFgBrush}" />
+		<Setter Property="FontWeight" Value="SemiBold" />
+	</Style>
+	<Style Selector="Button.FilterTab.Selected:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppAccentSoftBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppAccentSoftFgBrush}" />
+	</Style>
+
+	<Style Selector="TextBox.CleanInput">
+		<Setter Property="MinHeight" Value="36" />
+		<Setter Property="CornerRadius" Value="8" />
+		<Setter Property="VerticalContentAlignment" Value="Center" />
+	</Style>
+
+	<Style Selector="ComboBox.CleanCombo">
+		<Setter Property="MinHeight" Value="34" />
+		<Setter Property="CornerRadius" Value="8" />
+	</Style>
+
+	<Style Selector="ProgressBar">
+		<Setter Property="Foreground" Value="{DynamicResource AppAccentBrush}" />
+		<Setter Property="Background" Value="{DynamicResource AppNeutralBgBrush}" />
+		<Setter Property="CornerRadius" Value="999" />
+	</Style>
+</Styles>
