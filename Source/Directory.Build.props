@@ -1,0 +1,28 @@
+<Project>
+
+	<PropertyGroup>
+		<!-- 跨平台目标框架：不加 -windows 后缀也不开 UseWPF，确保同一份代码可直接编译运行在 Windows / Linux / macOS -->
+		<TargetFramework>net10.0</TargetFramework>
+		<LangVersion>14</LangVersion>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>disable</ImplicitUsings>
+		<!--
+			Avalonia 强推荐的核心开关（编译期绑定）：
+			WPF 默认使用运行时反射绑定，属性名写错只会在“输出”窗口报一行警告甚至静默失败；
+			开启本开关后，AXAML 中的 {Binding} 必须在编译期通过 x:DataType 校验类型与属性名，
+			既提前消灭拼写错误，又避免运行时反射开销。
+		-->
+		<AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+
+		<Company>RainbowWolfer</Company>
+		<Authors>RainbowWolfer</Authors>
+		<Copyright>Copyright © 2026 RainbowWolfer. All rights reserved.</Copyright>
+
+		<Version>0.1.0</Version>
+		<RW_Common_Version>1.0.56</RW_Common_Version>
+
+		<BuildTime>$([System.DateTime]::Now.ToString('yyyyMMdd.HHmm'))</BuildTime>
+		<InformationalVersion>$(Version)-build.$(BuildTime)-$(Configuration)</InformationalVersion>
+	</PropertyGroup>
+
+</Project>

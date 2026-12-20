@@ -1,0 +1,614 @@
+<!--
+	AXAML 语法对照速查（WPF 开发者重点看这 5 处）：
+	1. 命名空间简写：xmlns:vm="using:命名空间"（替代 WPF 繁琐的 clr-namespace:...;assembly=...）；
+	2. x:DataType：开启编译期绑定后，Window 和每个 DataTemplate 都必须声明对应类型，否则编译报错；
+	3. 布局简写：Grid 支持 RowDefinitions="Auto,Auto,*,Auto"、RowSpacing/ColumnSpacing，StackPanel 支持 Spacing，告别到处塞 Margin；
+	4. 显隐与取反：IsVisible 直接绑定 bool（无需 WPF 的 BooleanToVisibilityConverter），且支持 "{Binding !Prop}" 原生取反；
+	5. 资源引用：颜色画刷用 {DynamicResource}（切换深浅色即时生效），图标通过 FluentIcons.Avalonia 提供（对应 WPF 的 RW.Icons）。
+-->
+<Window
+	x:Class="RW.VideoDownloader.Views.MainWindow"
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:configs="using:RW.VideoDownloader.Core.Configs"
+	xmlns:conv="using:RW.VideoDownloader.Converters"
+	xmlns:ic="using:FluentIcons.Avalonia"
+	xmlns:models="using:RW.VideoDownloader.Core.Models"
+	xmlns:vm="using:RW.VideoDownloader.ViewModels"
+	x:DataType="vm:MainWindowViewModel"
+	Title="RW.VideoDownloader"
+	Width="1040"
+	Height="780"
+	MinWidth="820"
+	MinHeight="560"
+	WindowStartupLocation="CenterScreen"
+	Icon="/Assets/AppIcon.ico">
+
+	<Grid RowDefinitions="Auto,Auto,*,Auto">
+
+		<!-- 顶栏：品牌 + 工具链状态 + 主题/设置 -->
+		<Border
+			Grid.Row="0"
+			Background="{DynamicResource AppHeaderBgBrush}"
+			BorderBrush="{DynamicResource AppBorderBrush}"
+			BorderThickness="0,0,0,1"
+			Padding="20,11">
+			<Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+
+				<!-- 品牌 -->
+				<StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+					<Image Source="avares://RW.VideoDownloader/Assets/AppIcon.png" Width="26" Height="26" />
+					<TextBlock Text="RW.VideoDownloader" FontSize="15.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+				</StackPanel>
+
+				<!-- 工具链状态胶囊 -->
+				<WrapPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0">
+					<!-- yt-dlp -->
+					<!--
+						Classes.Ready / Classes.Missing：Avalonia 条件挂类语法，直接替代 WPF 的 DataTrigger。
+						当 YtDlpAvailable 为 true 时自动加上 Ready 类（绿底），为 false 时加上 Missing 类（琥珀底）。
+					-->
+					<Border
+						Classes="ToolChip"
+						Classes.Ready="{Binding YtDlpAvailable}"
+						Classes.Missing="{Binding !YtDlpAvailable}"
+						Margin="0,0,8,0">
+						<StackPanel Orientation="Horizontal" Spacing="7">
+							<ic:FluentIcon
+								Icon="CheckmarkCircle"
+								IconSize="Size16"
+								IsVisible="{Binding YtDlpAvailable}"
+								Foreground="{DynamicResource AppSuccessFgBrush}" />
+							<ic:FluentIcon
+								Icon="Warning"
+								IconSize="Size16"
+								IsVisible="{Binding !YtDlpAvailable}"
+								Foreground="{DynamicResource AppWarningFgBrush}" />
+							<TextBlock Text="{Binding YtDlpVersionText}" FontSize="12" FontWeight="Medium" VerticalAlignment="Center" />
+							<Button
+								Classes="CompactAction"
+								MinHeight="22"
+								Padding="7,1"
+								FontSize="11.5"
+								IsEnabled="{Binding CanOperateToolchain}"
+								Command="{Binding UpdateOrInstallYtDlpCommand}"
+								ToolTip.Tip="{Binding ToolchainButtonTooltip}">
+								<StackPanel Orientation="Horizontal" Spacing="4">
+									<ic:FluentIcon Icon="ArrowSync" IconSize="Size16" FontSize="13" VerticalAlignment="Center" IsVisible="{Binding YtDlpAvailable}" />
+									<ic:FluentIcon Icon="ArrowDownload" IconSize="Size16" FontSize="13" VerticalAlignment="Center" IsVisible="{Binding !YtDlpAvailable}" />
+									<TextBlock Text="{Binding YtDlpActionText}" VerticalAlignment="Center" />
+								</StackPanel>
+							</Button>
+						</StackPanel>
+					</Border>
+
+					<!-- ffmpeg -->
+					<Border
+						Classes="ToolChip"
+						Classes.Ready="{Binding FfmpegAvailable}"
+						Classes.Missing="{Binding !FfmpegAvailable}"
+						Margin="0,0,8,0">
+						<StackPanel Orientation="Horizontal" Spacing="7">
+							<ic:FluentIcon
+								Icon="CheckmarkCircle"
+								IconSize="Size16"
+								IsVisible="{Binding FfmpegAvailable}"
+								Foreground="{DynamicResource AppSuccessFgBrush}" />
+							<ic:FluentIcon
+								Icon="Warning"
+								IconSize="Size16"
+								IsVisible="{Binding !FfmpegAvailable}"
+								Foreground="{DynamicResource AppWarningFgBrush}" />
+							<TextBlock Text="{Binding FfmpegVersionText}" FontSize="12" FontWeight="Medium" VerticalAlignment="Center" />
+							<Button
+								Classes="CompactAction"
+								MinHeight="22"
+								Padding="7,1"
+								FontSize="11.5"
+								IsVisible="{Binding !FfmpegAvailable}"
+								IsEnabled="{Binding CanOperateToolchain}"
+								Command="{Binding InstallFfmpegCommand}"
+								ToolTip.Tip="自动下载并安装官方 ffmpeg 与 ffprobe">
+								<StackPanel Orientation="Horizontal" Spacing="4">
+									<ic:FluentIcon Icon="ArrowDownload" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+									<TextBlock Text="获取" VerticalAlignment="Center" />
+								</StackPanel>
+							</Button>
+						</StackPanel>
+					</Border>
+
+					<!-- 代理指示 -->
+					<Border Classes="ToolChip" ToolTip.Tip="可在设置中修改代理">
+						<StackPanel Orientation="Horizontal" Spacing="5">
+							<ic:FluentIcon Icon="Globe" IconSize="Size16" Foreground="{DynamicResource AppTextMutedBrush}" />
+							<TextBlock
+								Text="{Binding ProxyBadgeText}"
+								FontSize="12"
+								MaxWidth="170"
+								TextTrimming="CharacterEllipsis"
+								Foreground="{DynamicResource AppTextSecondaryBrush}"
+								VerticalAlignment="Center" />
+						</StackPanel>
+					</Border>
+				</WrapPanel>
+
+				<!-- 主题切换 + 设置 -->
+				<StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+					<Button
+						Classes="SoftAction"
+						MinHeight="32"
+						Padding="8,4"
+						Command="{Binding ToggleThemeCommand}"
+						ToolTip.Tip="切换浅色 / 深色主题">
+						<Panel>
+							<ic:FluentIcon Icon="WeatherSunny" IconSize="Size16" IsVisible="{Binding IsDarkTheme}" />
+							<ic:FluentIcon Icon="WeatherMoon" IconSize="Size16" IsVisible="{Binding !IsDarkTheme}" />
+						</Panel>
+					</Button>
+					<Button
+						Classes="SoftAction"
+						MinHeight="32"
+						Padding="11,4"
+						Command="{Binding OpenSettingsCommand}">
+						<StackPanel Orientation="Horizontal" Spacing="5">
+							<ic:FluentIcon Icon="Settings" IconSize="Size16" />
+							<TextBlock Text="设置" FontSize="12.5" VerticalAlignment="Center" />
+						</StackPanel>
+					</Button>
+				</StackPanel>
+			</Grid>
+		</Border>
+
+		<!-- 工具链下载/更新进度条 -->
+		<Border
+			Grid.Row="1"
+			IsVisible="{Binding IsToolchainBusy}"
+			Background="{DynamicResource AppInfoBgBrush}"
+			BorderBrush="{DynamicResource AppBorderBrush}"
+			BorderThickness="0,0,0,1"
+			Padding="20,8">
+			<Grid ColumnDefinitions="*,220" ColumnSpacing="16">
+				<TextBlock
+					Grid.Column="0"
+					Text="{Binding ToolchainStatusMessage}"
+					FontSize="12.5"
+					Foreground="{DynamicResource AppInfoFgBrush}"
+					VerticalAlignment="Center"
+					TextTrimming="CharacterEllipsis" />
+				<ProgressBar
+					Grid.Column="1"
+					Minimum="0"
+					Maximum="100"
+					Height="6"
+					Value="{Binding ToolchainProgressPercent}"
+					IsIndeterminate="{Binding IsToolchainProgressIndeterminate}"
+					VerticalAlignment="Center" />
+			</Grid>
+		</Border>
+
+		<!-- 主内容区 -->
+		<Grid Grid.Row="2" RowDefinitions="Auto,*" Margin="20,16,20,14" RowSpacing="16">
+
+			<!-- 新建下载卡片 -->
+			<Border Grid.Row="0" Classes="Card">
+				<StackPanel Spacing="12">
+
+					<!-- 链接输入行 -->
+					<Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+						<TextBox
+							Grid.Column="0"
+							Classes="CleanInput"
+							MaxLength="{x:Static configs:InputLimits.Url}"
+							Text="{Binding UrlInput}"
+							PlaceholderText="粘贴视频或播放列表链接（支持 YouTube / B站 / X / 抖音等）...">
+							<!-- 支持直接在 TextBox 上挂 KeyBindings，按回车触发解析命令（与 WPF 一致） -->
+							<TextBox.KeyBindings>
+								<KeyBinding Gesture="Enter" Command="{Binding ParseUrlCommand}" />
+							</TextBox.KeyBindings>
+						</TextBox>
+						<Button Grid.Column="1" Classes="SoftAction" Command="{Binding PasteUrlCommand}">
+							<StackPanel Orientation="Horizontal" Spacing="5">
+								<ic:FluentIcon Icon="ClipboardPaste" IconSize="Size16" />
+								<TextBlock Text="粘贴" VerticalAlignment="Center" />
+							</StackPanel>
+						</Button>
+						<Button
+							Grid.Column="2"
+							Classes="AccentPrimary"
+							MinWidth="88"
+							IsVisible="{Binding !IsParsing}"
+							Command="{Binding ParseUrlCommand}">
+							<StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
+								<ic:FluentIcon Icon="Search" IconSize="Size16" />
+								<TextBlock Text="解析" VerticalAlignment="Center" />
+							</StackPanel>
+						</Button>
+						<Button
+							Grid.Column="2"
+							Classes="SoftAction"
+							MinWidth="88"
+							IsVisible="{Binding IsParsing}"
+							Command="{Binding CancelParseCommand}">
+							<StackPanel Orientation="Horizontal" Spacing="5" HorizontalAlignment="Center">
+								<ic:FluentIcon Icon="Dismiss" IconSize="Size16" />
+								<TextBlock Text="取消" VerticalAlignment="Center" />
+							</StackPanel>
+						</Button>
+					</Grid>
+
+					<!-- 解析错误提示 -->
+					<!-- Built-in 转换器：StringConverters.IsNotNullOrEmpty / ObjectConverters.IsNull 均为 Avalonia 开箱内置，无需手写 -->
+					<Border
+						IsVisible="{Binding ParseErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+						Background="{DynamicResource AppDangerBgBrush}"
+						CornerRadius="8"
+						Padding="12,8">
+						<StackPanel Orientation="Horizontal" Spacing="8">
+							<ic:FluentIcon Icon="Warning" IconSize="Size16" Foreground="{DynamicResource AppDangerFgBrush}" VerticalAlignment="Center" />
+							<TextBlock
+								Text="{Binding ParseErrorMessage}"
+								Foreground="{DynamicResource AppDangerFgBrush}"
+								FontSize="12.5"
+								TextWrapping="Wrap"
+								VerticalAlignment="Center" />
+						</StackPanel>
+					</Border>
+
+					<!-- 单视频解析结果面板 -->
+					<Border Classes="SubtlePanel" IsVisible="{Binding HasSingleVideoParsed}" Padding="12">
+						<Grid ColumnDefinitions="176,*" ColumnSpacing="14">
+
+							<!-- 封面图 -->
+							<!--
+								圆角裁剪优势：在 WPF 中 Border 的 CornerRadius 并不会裁剪内部 Image（需要额外用 OpacityMask/Geometry）；
+								Avalonia 的 Border 只要设置 CornerRadius + ClipToBounds="True" 就会原生按圆角精准裁剪子图像。
+							-->
+							<Border
+								Grid.Column="0"
+								Width="176"
+								Height="100"
+								CornerRadius="8"
+								ClipToBounds="True"
+								Background="{DynamicResource AppNeutralBgBrush}"
+								VerticalAlignment="Top">
+								<!-- 提示：Avalonia 中 <Panel> 是轻量版堆叠容器，等价于 WPF 用来做图层叠加的空 Grid -->
+								<Panel>
+									<ic:FluentIcon
+										Icon="Video"
+										IconSize="Size32"
+										HorizontalAlignment="Center"
+										VerticalAlignment="Center"
+										Foreground="{DynamicResource AppTextMutedBrush}"
+										IsVisible="{Binding ParsedThumbnail, Converter={x:Static ObjectConverters.IsNull}}" />
+									<Image
+										Source="{Binding ParsedThumbnail}"
+										Stretch="UniformToFill"
+										IsVisible="{Binding ParsedThumbnail, Converter={x:Static ObjectConverters.IsNotNull}}" />
+								</Panel>
+							</Border>
+
+							<!-- 元数据与下载选项 -->
+							<StackPanel Grid.Column="1" Spacing="9">
+								<Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+									<StackPanel Grid.Column="0" Spacing="3">
+										<TextBlock
+											Text="{Binding ParsedMedia.Title}"
+											FontSize="14.5"
+											FontWeight="SemiBold"
+											TextWrapping="Wrap"
+											MaxLines="2"
+											TextTrimming="CharacterEllipsis" />
+										<TextBlock
+											Text="{Binding ParsedMedia.SubtitleText}"
+											FontSize="12"
+											Foreground="{DynamicResource AppTextMutedBrush}" />
+									</StackPanel>
+									<Button
+										Grid.Column="1"
+										Classes="CompactAction"
+										VerticalAlignment="Top"
+										Command="{Binding ClearParsedMediaCommand}"
+										ToolTip.Tip="收起解析结果">
+										<ic:FluentIcon Icon="Dismiss" IconSize="Size16" />
+									</Button>
+								</Grid>
+
+								<Grid ColumnDefinitions="Auto,190,Auto,*,Auto,Auto" ColumnSpacing="8">
+									<TextBlock Grid.Column="0" Text="画质" FontSize="12.5" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+									<ComboBox
+										Grid.Column="1"
+										Classes="CleanCombo"
+										HorizontalAlignment="Stretch"
+										ItemsSource="{Binding QualityPresets}"
+										SelectedItem="{Binding SelectedQualityPreset}" />
+
+									<TextBlock Grid.Column="2" Text="保存到" FontSize="12.5" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" Margin="4,0,0,0" />
+									<TextBox
+										Grid.Column="3"
+										Classes="CleanInput"
+										MinHeight="34"
+										MaxLength="{x:Static configs:InputLimits.Path}"
+										Text="{Binding SaveDirectory}" />
+									<Button Grid.Column="4" Classes="SoftAction" Command="{Binding BrowseSaveDirectoryCommand}" Content="浏览" />
+									<Button Grid.Column="5" Classes="AccentPrimary" Command="{Binding EnqueueSingleVideoCommand}">
+										<StackPanel Orientation="Horizontal" Spacing="5">
+											<ic:FluentIcon Icon="Add" IconSize="Size16" />
+											<TextBlock Text="加入队列" VerticalAlignment="Center" />
+										</StackPanel>
+									</Button>
+								</Grid>
+
+								<!-- 自定义流下拉 -->
+								<Grid
+									ColumnDefinitions="Auto,*"
+									ColumnSpacing="8"
+									IsVisible="{Binding ShowCustomFormatPicker}">
+									<TextBlock Grid.Column="0" Text="指定流" FontSize="12.5" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+									<ComboBox
+										Grid.Column="1"
+										Classes="CleanCombo"
+										HorizontalAlignment="Stretch"
+										ItemsSource="{Binding AvailableFormats}"
+										SelectedItem="{Binding SelectedCustomFormat}" />
+								</Grid>
+
+								<!-- ffmpeg 缺失提醒 -->
+								<StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding ShowFfmpegMissingHint}">
+									<ic:FluentIcon Icon="Warning" IconSize="Size16" Foreground="{DynamicResource AppWarningFgBrush}" />
+									<TextBlock
+										Text="当前画质或音频提取需要 ffmpeg 合成，请先点击顶栏「获取 ffmpeg」"
+										FontSize="12"
+										Foreground="{DynamicResource AppWarningFgBrush}"
+										VerticalAlignment="Center" />
+								</StackPanel>
+							</StackPanel>
+						</Grid>
+					</Border>
+
+					<!-- 播放列表解析结果面板 -->
+					<Border Classes="SubtlePanel" IsVisible="{Binding HasPlaylistParsed}" Padding="14,12">
+						<Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
+							<ic:FluentIcon Grid.Column="0" Icon="List" IconSize="Size24" Foreground="{DynamicResource AppAccentBrush}" VerticalAlignment="Center" />
+							<StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+								<TextBlock Text="{Binding ParsedMedia.Title}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+								<TextBlock Text="{Binding ParsedMedia.SubtitleText}" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
+							</StackPanel>
+							<Button Grid.Column="2" Classes="SoftAction" Command="{Binding ClearParsedMediaCommand}" Content="清除" />
+							<Button Grid.Column="3" Classes="AccentPrimary" Command="{Binding OpenPlaylistDialogCommand}" Content="选择剧集并下载" />
+						</Grid>
+					</Border>
+				</StackPanel>
+			</Border>
+
+			<!-- 下载队列区域 -->
+			<Grid Grid.Row="1" RowDefinitions="Auto,*" RowSpacing="10">
+
+				<!-- 筛选栏与批量操作 -->
+				<Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+					<StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+						<TextBlock Text="下载队列" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
+						<Button
+							Classes="FilterTab"
+							Classes.Selected="{Binding IsFilterAll}"
+							Command="{Binding SetFilterCommand}"
+							CommandParameter="{x:Static vm:QueueFilterMode.All}"
+							Content="{Binding AllCount, StringFormat='全部 ({0})'}" />
+						<Button
+							Classes="FilterTab"
+							Classes.Selected="{Binding IsFilterActive}"
+							Command="{Binding SetFilterCommand}"
+							CommandParameter="{x:Static vm:QueueFilterMode.Active}"
+							Content="{Binding ActiveCount, StringFormat='进行中 ({0})'}" />
+						<Button
+							Classes="FilterTab"
+							Classes.Selected="{Binding IsFilterCompleted}"
+							Command="{Binding SetFilterCommand}"
+							CommandParameter="{x:Static vm:QueueFilterMode.Completed}"
+							Content="{Binding CompletedCount, StringFormat='已完成 ({0})'}" />
+						<Button
+							Classes="FilterTab"
+							Classes.Selected="{Binding IsFilterFailed}"
+							Command="{Binding SetFilterCommand}"
+							CommandParameter="{x:Static vm:QueueFilterMode.Failed}"
+							Content="{Binding FailedCount, StringFormat='失败/取消 ({0})'}" />
+					</StackPanel>
+
+					<StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+						<Button
+							Classes="DangerCompact"
+							IsVisible="{Binding HasActiveDownloads}"
+							Command="{Binding CancelAllActiveTasksCommand}"
+							Content="全部取消" />
+						<Button
+							Classes="CompactAction"
+							IsEnabled="{Binding HasCompletedTasks}"
+							Command="{Binding ClearCompletedTasksCommand}">
+							<StackPanel Orientation="Horizontal" Spacing="4">
+								<ic:FluentIcon Icon="Delete" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+								<TextBlock Text="清理已完成" VerticalAlignment="Center" />
+							</StackPanel>
+						</Button>
+						<Button
+							Classes="CompactAction"
+							Command="{Binding OpenDefaultDownloadFolderCommand}">
+							<StackPanel Orientation="Horizontal" Spacing="4">
+								<ic:FluentIcon Icon="FolderOpen" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+								<TextBlock Text="打开目录" VerticalAlignment="Center" />
+							</StackPanel>
+						</Button>
+					</StackPanel>
+				</Grid>
+
+				<!-- 队列列表 / 空状态 -->
+				<Panel Grid.Row="1">
+					<!-- 空状态 -->
+					<Border
+						Classes="Card"
+						IsVisible="{Binding IsFilteredQueueEmpty}"
+						VerticalAlignment="Stretch"
+						HorizontalAlignment="Stretch">
+						<StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10">
+							<Border
+								Width="56"
+								Height="56"
+								CornerRadius="28"
+								Background="{DynamicResource AppSubtleBgBrush}"
+								HorizontalAlignment="Center">
+								<ic:FluentIcon
+									Icon="ArrowDownload"
+									IconSize="Size24"
+									HorizontalAlignment="Center"
+									VerticalAlignment="Center"
+									Foreground="{DynamicResource AppTextMutedBrush}" />
+							</Border>
+							<TextBlock
+								Text="当前没有下载任务"
+								FontSize="14.5"
+								FontWeight="SemiBold"
+								HorizontalAlignment="Center"
+								Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<TextBlock
+								Text="在上方粘贴视频或播放列表链接，点击「解析」即可添加下载"
+								FontSize="12.5"
+								HorizontalAlignment="Center"
+								Foreground="{DynamicResource AppTextMutedBrush}" />
+						</StackPanel>
+					</Border>
+
+					<!-- 任务列表 -->
+					<ScrollViewer IsVisible="{Binding !IsFilteredQueueEmpty}" HorizontalScrollBarVisibility="Disabled">
+						<ItemsControl ItemsSource="{Binding FilteredTasks}" Margin="0,0,4,0">
+							<ItemsControl.ItemTemplate>
+								<!--
+									【注意】DataTemplate 内部默认 x:DataType 切换为单项 DownloadTaskItem。
+									这里必须再次显式声明 x:DataType，编译期绑定才能校验通过。
+								-->
+								<DataTemplate x:DataType="models:DownloadTaskItem">
+									<Border Classes="QueueCard" Margin="0,0,0,7">
+										<StackPanel Spacing="6">
+
+											<!-- 标题与徽章 -->
+											<Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+												<TextBlock
+													Grid.Column="0"
+													Text="{Binding Title}"
+													FontSize="13.5"
+													FontWeight="SemiBold"
+													TextTrimming="CharacterEllipsis"
+													VerticalAlignment="Center" />
+												<Border Grid.Column="1" Classes="QualityBadge">
+													<TextBlock Text="{Binding QualityBadge}" />
+												</Border>
+												<Border
+													Grid.Column="2"
+													Classes="StatusBadge"
+													Classes.Queued="{Binding Status, Converter={x:Static conv:StatusEqualsConverter.IsQueued}}"
+													Classes.Active="{Binding Status, Converter={x:Static conv:StatusEqualsConverter.IsActiveDownload}}"
+													Classes.Completed="{Binding Status, Converter={x:Static conv:StatusEqualsConverter.IsCompleted}}"
+													Classes.Failed="{Binding Status, Converter={x:Static conv:StatusEqualsConverter.IsFailed}}">
+													<TextBlock Text="{Binding StatusText}" />
+												</Border>
+											</Grid>
+
+											<!-- 进度条（严格受控 IsIndeterminate） -->
+											<ProgressBar
+												Minimum="0"
+												Maximum="100"
+												Height="6"
+												Value="{Binding ProgressPercent}"
+												IsIndeterminate="{Binding IsIndeterminateProgress}" />
+
+											<!-- 进度摘要与常驻操作按钮 -->
+											<Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+												<TextBlock
+													Grid.Column="0"
+													Text="{Binding ProgressSummaryText}"
+													FontSize="12"
+													Foreground="{DynamicResource AppTextMutedBrush}"
+													TextTrimming="CharacterEllipsis"
+													VerticalAlignment="Center" />
+
+												<StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+													<!--
+														向上查找祖先控件绑定（对应 WPF 的 RelativeSource AncestorType=Window）：
+														在开启编译期绑定时，必须使用 ((vm:MainWindowViewModel)DataContext) 强转，
+														这样 CancelTaskCommand 仍可在编译期完成校验！
+														CommandParameter="{Binding}" 传入当前项 DownloadTaskItem。
+													-->
+													<Button
+														Classes="DangerCompact"
+														IsVisible="{Binding CanCancel}"
+														Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CancelTaskCommand}"
+														CommandParameter="{Binding}">
+														<StackPanel Orientation="Horizontal" Spacing="4">
+															<ic:FluentIcon Icon="Stop" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+															<TextBlock Text="取消" VerticalAlignment="Center" />
+														</StackPanel>
+													</Button>
+													<Button
+														Classes="CompactAction"
+														IsVisible="{Binding CanRetry}"
+														Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RetryTaskCommand}"
+														CommandParameter="{Binding}">
+														<StackPanel Orientation="Horizontal" Spacing="4">
+															<ic:FluentIcon Icon="ArrowClockwise" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+															<TextBlock Text="重试" VerticalAlignment="Center" />
+														</StackPanel>
+													</Button>
+													<Button
+														Classes="CompactAction"
+														IsVisible="{Binding CanOpenLocation}"
+														Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenTaskLocationCommand}"
+														CommandParameter="{Binding}">
+														<StackPanel Orientation="Horizontal" Spacing="4">
+															<ic:FluentIcon Icon="FolderOpen" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+															<TextBlock Text="打开位置" VerticalAlignment="Center" />
+														</StackPanel>
+													</Button>
+													<Button
+														Classes="CompactAction"
+														Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowTaskLogCommand}"
+														CommandParameter="{Binding}">
+														<StackPanel Orientation="Horizontal" Spacing="4">
+															<ic:FluentIcon Icon="DocumentText" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+															<TextBlock Text="日志" VerticalAlignment="Center" />
+														</StackPanel>
+													</Button>
+													<Button
+														Classes="CompactAction"
+														IsVisible="{Binding !CanCancel}"
+														Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RemoveTaskCommand}"
+														CommandParameter="{Binding}"
+														ToolTip.Tip="从队列中移除该记录">
+														<ic:FluentIcon Icon="Dismiss" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+													</Button>
+												</StackPanel>
+											</Grid>
+										</StackPanel>
+									</Border>
+								</DataTemplate>
+							</ItemsControl.ItemTemplate>
+						</ItemsControl>
+					</ScrollViewer>
+				</Panel>
+			</Grid>
+		</Grid>
+
+		<!-- 底部 Toast 通知条 -->
+		<Border
+			Grid.Row="3"
+			IsVisible="{Binding IsToastVisible}"
+			HorizontalAlignment="Center"
+			Margin="20,0,20,14"
+			CornerRadius="999"
+			Background="{DynamicResource AppToastBgBrush}"
+			Padding="16,8">
+			<TextBlock
+				Text="{Binding ToastMessage}"
+				Foreground="{DynamicResource AppToastFgBrush}"
+				FontSize="12.5"
+				TextWrapping="Wrap"
+				MaxWidth="720" />
+		</Border>
+	</Grid>
+</Window>

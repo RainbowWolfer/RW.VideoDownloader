@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<RootNamespace>RW.VideoDownloader</RootNamespace>
+		<AssemblyName>RW.VideoDownloader</AssemblyName>
+		<ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+		<BuiltInComInteropSupport>true</BuiltInComInteropSupport>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="Avalonia" Version="12.2.2" />
+		<PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+		<PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+		<!--
+			仅在 Debug 下引入 Avalonia 官方调试工具（Avalonia 12 新包名，替代已废弃的 Avalonia.Diagnostics）。
+			运行时按 F12 打开 DevTools，相当于 WPF 的 Snoop / 实时可视树检查器，Release 零残留。
+		-->
+		<PackageReference Condition="'$(Configuration)' == 'Debug'" Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" />
+		<PackageReference Include="FluentIcons.Avalonia" Version="2.1.345" />
+		<PackageReference Include="Semi.Avalonia" Version="12.2.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\RW.VideoDownloader.Core\RW.VideoDownloader.Core.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<!--
+			Avalonia 嵌入资源声明：对应 WPF 的 <Resource Include="..." />。
+			运行时通过 avares://程序集名/Assets/文件名 访问（对应 WPF 的 pack://application:,,,/...）。
+		-->
+		<AvaloniaResource Include="Assets\**" />
+	</ItemGroup>
+
+</Project>

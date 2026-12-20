@@ -1,0 +1,22 @@
+<!--
+	WPF vs Avalonia 核心差异：
+	1. 文件扩展名为 .axaml，根命名空间为 https://github.com/avaloniaui；
+	2. RequestedThemeVariant 原生控制深浅色（Default 跟随系统 / Light / Dark），无需像 WPF 那样手动换肤或重挂字典；
+	3. WPF 把 Style 和画刷都放进 <Application.Resources>，而 Avalonia 严格分离：
+	   - <Application.Resources>：只放纯资源（画刷、圆角、数值、Converter）；
+	   - <Application.Styles>：按顺序加载样式表（类似 CSS <link>），后加载的可覆盖前加载的控件样式。
+-->
+<Application
+	x:Class="RW.VideoDownloader.App"
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:semi="https://irihi.tech/semi"
+	Name="RW.VideoDownloader"
+	RequestedThemeVariant="Default">
+	<Application.Styles>
+		<!-- 先加载 Semi.Avalonia 第三方基础主题（类似 WPF 引入 HandyControl 主题） -->
+		<semi:SemiTheme Locale="zh-CN" />
+		<!-- 再引入本项目自定义样式表与 ThemeDictionaries，使用 avares:// 协议定位嵌入资源 -->
+		<StyleInclude Source="avares://RW.VideoDownloader/Assets/SharedStyles.axaml" />
+	</Application.Styles>
+</Application>

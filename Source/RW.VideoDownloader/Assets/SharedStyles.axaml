@@ -1,0 +1,327 @@
+<!--
+	Avalonia 样式系统核心对照（从 WPF 迁移时最重要的概念）：
+	1. ThemeDictionaries：按 Light / Dark 两组定义同名语义画刷，切换 RequestedThemeVariant 自动生效；
+	   引用这些画刷时必须用 {DynamicResource}，如果用 {StaticResource} 则切换主题后不会更新！
+	2. CSS 风格选择器取代 WPF 的 x:Key 与 Trigger/DataTrigger：
+	   - Border.Card              -> 匹配所有带 Classes="Card" 的 Border（类似 HTML div.Card，且一个控件可叠加多个类）
+	   - :pointerover / :pressed  -> 伪类（对应 WPF IsMouseOver / IsPressed Trigger）
+	   - A > B                    -> 直接子元素选择器（父容器切换状态类，自动联动内部 TextBlock 变色）
+	   - /template/ PART          -> 穿透控件 ControlTemplate 内部修改子元素属性（常见避坑！）
+	3. 这里的样式表可同时包含 <Styles.Resources> 和 <Style>，并作为 StyleInclude 在 App.axaml 中全局引入。
+-->
+<Styles
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+	<Styles.Resources>
+		<ResourceDictionary>
+			<ResourceDictionary.ThemeDictionaries>
+				<ResourceDictionary x:Key="Light">
+					<SolidColorBrush x:Key="AppWindowBgBrush" Color="#F4F6F9" />
+					<SolidColorBrush x:Key="AppHeaderBgBrush" Color="#FFFFFF" />
+					<SolidColorBrush x:Key="AppCardBgBrush" Color="#FFFFFF" />
+					<SolidColorBrush x:Key="AppSubtleBgBrush" Color="#F0F3F7" />
+					<SolidColorBrush x:Key="AppBorderBrush" Color="#E2E8F0" />
+					<SolidColorBrush x:Key="AppBorderStrongBrush" Color="#CBD5E1" />
+					<SolidColorBrush x:Key="AppTextPrimaryBrush" Color="#0F172A" />
+					<SolidColorBrush x:Key="AppTextSecondaryBrush" Color="#475569" />
+					<SolidColorBrush x:Key="AppTextMutedBrush" Color="#64748B" />
+					<SolidColorBrush x:Key="AppAccentBrush" Color="#0F766E" />
+					<SolidColorBrush x:Key="AppAccentHoverBrush" Color="#0D9488" />
+					<SolidColorBrush x:Key="AppAccentPressedBrush" Color="#115E59" />
+					<SolidColorBrush x:Key="AppAccentSoftBgBrush" Color="#CCFBF1" />
+					<SolidColorBrush x:Key="AppAccentSoftFgBrush" Color="#0F766E" />
+					<SolidColorBrush x:Key="AppSuccessBgBrush" Color="#DCFCE7" />
+					<SolidColorBrush x:Key="AppSuccessFgBrush" Color="#166534" />
+					<SolidColorBrush x:Key="AppWarningBgBrush" Color="#FEF3C7" />
+					<SolidColorBrush x:Key="AppWarningFgBrush" Color="#92400E" />
+					<SolidColorBrush x:Key="AppDangerBgBrush" Color="#FEE2E2" />
+					<SolidColorBrush x:Key="AppDangerFgBrush" Color="#991B1B" />
+					<SolidColorBrush x:Key="AppInfoBgBrush" Color="#DBEAFE" />
+					<SolidColorBrush x:Key="AppInfoFgBrush" Color="#1E40AF" />
+					<SolidColorBrush x:Key="AppNeutralBgBrush" Color="#E2E8F0" />
+					<SolidColorBrush x:Key="AppNeutralFgBrush" Color="#334155" />
+					<SolidColorBrush x:Key="AppToastBgBrush" Color="#1E293B" />
+					<SolidColorBrush x:Key="AppToastFgBrush" Color="#F8FAFC" />
+					<!--
+						Avalonia Border 原生支持 BoxShadows（类似 CSS box-shadow）：
+						相比 WPF 的 DropShadowEffect（会触发整棵子树离屏光栅化、文字发虚且耗 GPU），
+						BoxShadows 由 Skia 硬件直绘，锐利且性能高。
+					-->
+					<BoxShadows x:Key="AppCardShadow">0 1 3 0 #0D0F172A, 0 1 2 -1 #080F172A</BoxShadows>
+				</ResourceDictionary>
+
+				<ResourceDictionary x:Key="Dark">
+					<SolidColorBrush x:Key="AppWindowBgBrush" Color="#0F141B" />
+					<SolidColorBrush x:Key="AppHeaderBgBrush" Color="#161D27" />
+					<SolidColorBrush x:Key="AppCardBgBrush" Color="#171F2A" />
+					<SolidColorBrush x:Key="AppSubtleBgBrush" Color="#202A37" />
+					<SolidColorBrush x:Key="AppBorderBrush" Color="#273242" />
+					<SolidColorBrush x:Key="AppBorderStrongBrush" Color="#36455A" />
+					<SolidColorBrush x:Key="AppTextPrimaryBrush" Color="#F1F5F9" />
+					<SolidColorBrush x:Key="AppTextSecondaryBrush" Color="#CBD5E1" />
+					<SolidColorBrush x:Key="AppTextMutedBrush" Color="#94A3B8" />
+					<SolidColorBrush x:Key="AppAccentBrush" Color="#0D9488" />
+					<SolidColorBrush x:Key="AppAccentHoverBrush" Color="#14B8A6" />
+					<SolidColorBrush x:Key="AppAccentPressedBrush" Color="#0F766E" />
+					<SolidColorBrush x:Key="AppAccentSoftBgBrush" Color="#134E4A" />
+					<SolidColorBrush x:Key="AppAccentSoftFgBrush" Color="#99F6E4" />
+					<SolidColorBrush x:Key="AppSuccessBgBrush" Color="#14532D" />
+					<SolidColorBrush x:Key="AppSuccessFgBrush" Color="#86EFAC" />
+					<SolidColorBrush x:Key="AppWarningBgBrush" Color="#451A03" />
+					<SolidColorBrush x:Key="AppWarningFgBrush" Color="#FCD34D" />
+					<SolidColorBrush x:Key="AppDangerBgBrush" Color="#450A0A" />
+					<SolidColorBrush x:Key="AppDangerFgBrush" Color="#FCA5A5" />
+					<SolidColorBrush x:Key="AppInfoBgBrush" Color="#172554" />
+					<SolidColorBrush x:Key="AppInfoFgBrush" Color="#93C5FD" />
+					<SolidColorBrush x:Key="AppNeutralBgBrush" Color="#273242" />
+					<SolidColorBrush x:Key="AppNeutralFgBrush" Color="#CBD5E1" />
+					<SolidColorBrush x:Key="AppToastBgBrush" Color="#F1F5F9" />
+					<SolidColorBrush x:Key="AppToastFgBrush" Color="#0F172A" />
+					<BoxShadows x:Key="AppCardShadow">0 2 8 0 #33000000</BoxShadows>
+				</ResourceDictionary>
+			</ResourceDictionary.ThemeDictionaries>
+		</ResourceDictionary>
+	</Styles.Resources>
+
+	<!-- 全局窗口背景与文字色：无需 x:Key，类型选择器会作用到所有 Window -->
+	<Style Selector="Window">
+		<Setter Property="Background" Value="{DynamicResource AppWindowBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}" />
+	</Style>
+
+	<!-- 类选择器写法（Border.Card）：使用方写 <Border Classes="Card">，不像 WPF 一个控件只能有一个 Style -->
+	<Style Selector="Border.Card">
+		<Setter Property="Background" Value="{DynamicResource AppCardBgBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="12" />
+		<Setter Property="Padding" Value="16" />
+		<Setter Property="BoxShadow" Value="{DynamicResource AppCardShadow}" />
+	</Style>
+
+	<Style Selector="Border.QueueCard">
+		<Setter Property="Background" Value="{DynamicResource AppCardBgBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="10" />
+		<Setter Property="Padding" Value="14,9" />
+	</Style>
+	<!-- :pointerover 对应 WPF 的 IsMouseOver 触发器（注意没有 IsMouseOver 写法） -->
+	<Style Selector="Border.QueueCard:pointerover">
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBorderStrongBrush}" />
+	</Style>
+
+	<Style Selector="Border.SubtlePanel">
+		<Setter Property="Background" Value="{DynamicResource AppSubtleBgBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="8" />
+		<Setter Property="Padding" Value="12" />
+	</Style>
+
+	<Style Selector="Border.PillBadge">
+		<Setter Property="CornerRadius" Value="999" />
+		<Setter Property="Padding" Value="8,3" />
+		<Setter Property="VerticalAlignment" Value="Center" />
+	</Style>
+
+	<!--
+		复合类 + 子元素选择器示范：
+		在 XAML 中只需根据状态给外层 Border 切换 .Queued / .Active / .Completed / .Failed，
+		下方 > TextBlock 会自动联动前景色，并且切深浅色主题时零代码即时生效（完全替代 WPF DataTrigger + Brush Converter）。
+	-->
+	<Style Selector="Border.StatusBadge">
+		<Setter Property="CornerRadius" Value="999" />
+		<Setter Property="Padding" Value="8,2" />
+		<Setter Property="VerticalAlignment" Value="Center" />
+		<Setter Property="Background" Value="{DynamicResource AppNeutralBgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge > TextBlock">
+		<Setter Property="FontSize" Value="11.5" />
+		<Setter Property="FontWeight" Value="Medium" />
+		<Setter Property="Foreground" Value="{DynamicResource AppNeutralFgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge.Queued">
+		<Setter Property="Background" Value="{DynamicResource AppWarningBgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge.Queued > TextBlock">
+		<Setter Property="Foreground" Value="{DynamicResource AppWarningFgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge.Active">
+		<Setter Property="Background" Value="{DynamicResource AppInfoBgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge.Active > TextBlock">
+		<Setter Property="Foreground" Value="{DynamicResource AppInfoFgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge.Completed">
+		<Setter Property="Background" Value="{DynamicResource AppSuccessBgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge.Completed > TextBlock">
+		<Setter Property="Foreground" Value="{DynamicResource AppSuccessFgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge.Failed">
+		<Setter Property="Background" Value="{DynamicResource AppDangerBgBrush}" />
+	</Style>
+	<Style Selector="Border.StatusBadge.Failed > TextBlock">
+		<Setter Property="Foreground" Value="{DynamicResource AppDangerFgBrush}" />
+	</Style>
+
+	<Style Selector="Border.QualityBadge">
+		<Setter Property="CornerRadius" Value="6" />
+		<Setter Property="Padding" Value="6,2" />
+		<Setter Property="VerticalAlignment" Value="Center" />
+		<Setter Property="Background" Value="{DynamicResource AppAccentSoftBgBrush}" />
+	</Style>
+	<Style Selector="Border.QualityBadge > TextBlock">
+		<Setter Property="FontSize" Value="11.5" />
+		<Setter Property="FontWeight" Value="SemiBold" />
+		<Setter Property="Foreground" Value="{DynamicResource AppAccentSoftFgBrush}" />
+	</Style>
+
+	<Style Selector="Border.ToolChip">
+		<Setter Property="Background" Value="{DynamicResource AppSubtleBgBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="8" />
+		<Setter Property="Padding" Value="9,4" />
+		<Setter Property="VerticalAlignment" Value="Center" />
+	</Style>
+	<Style Selector="Border.ToolChip.Ready">
+		<Setter Property="Background" Value="{DynamicResource AppSuccessBgBrush}" />
+		<Setter Property="BorderBrush" Value="Transparent" />
+	</Style>
+	<Style Selector="Border.ToolChip.Ready TextBlock">
+		<Setter Property="Foreground" Value="{DynamicResource AppSuccessFgBrush}" />
+	</Style>
+	<Style Selector="Border.ToolChip.Missing">
+		<Setter Property="Background" Value="{DynamicResource AppWarningBgBrush}" />
+		<Setter Property="BorderBrush" Value="Transparent" />
+	</Style>
+	<Style Selector="Border.ToolChip.Missing TextBlock">
+		<Setter Property="Foreground" Value="{DynamicResource AppWarningFgBrush}" />
+	</Style>
+
+	<Style Selector="Button.AccentPrimary">
+		<Setter Property="Background" Value="{DynamicResource AppAccentBrush}" />
+		<Setter Property="Foreground" Value="#FFFFFF" />
+		<Setter Property="BorderThickness" Value="0" />
+		<Setter Property="CornerRadius" Value="8" />
+		<Setter Property="MinHeight" Value="34" />
+		<Setter Property="Padding" Value="14,6" />
+		<Setter Property="FontWeight" Value="SemiBold" />
+		<Setter Property="Cursor" Value="Hand" />
+	</Style>
+	<!--
+		【Avalonia 高频避坑】为什么悬停样式必须写 /template/ ContentPresenter？
+		Semi.Avalonia 的 Button 默认模板在 :pointerover / :pressed 状态下是直接修改模板内部
+		ContentPresenter 的 Background，如果外层只写 Button.AccentPrimary:pointerover 的 Setter，
+		会被模板内部的 Setter 优先级压盖导致悬停无变化！
+		加上 /template/ ContentPresenter 穿透模板即可精准覆盖交互态。
+	-->
+	<Style Selector="Button.AccentPrimary:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppAccentHoverBrush}" />
+		<Setter Property="Foreground" Value="#FFFFFF" />
+	</Style>
+	<Style Selector="Button.AccentPrimary:pressed /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppAccentPressedBrush}" />
+		<Setter Property="Foreground" Value="#FFFFFF" />
+	</Style>
+	<Style Selector="Button.AccentPrimary:disabled /template/ ContentPresenter">
+		<Setter Property="Opacity" Value="0.48" />
+	</Style>
+
+	<Style Selector="Button.SoftAction">
+		<Setter Property="Background" Value="{DynamicResource AppSubtleBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="8" />
+		<Setter Property="MinHeight" Value="34" />
+		<Setter Property="Padding" Value="11,5" />
+		<Setter Property="Cursor" Value="Hand" />
+	</Style>
+	<Style Selector="Button.SoftAction:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppBorderBrush}" />
+	</Style>
+
+	<Style Selector="Button.CompactAction">
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="6" />
+		<Setter Property="MinHeight" Value="28" />
+		<Setter Property="Padding" Value="9,3" />
+		<Setter Property="FontSize" Value="12" />
+		<Setter Property="Cursor" Value="Hand" />
+	</Style>
+	<Style Selector="Button.CompactAction:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppSubtleBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}" />
+	</Style>
+
+	<Style Selector="Button.DangerCompact">
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="Foreground" Value="{DynamicResource AppDangerFgBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="6" />
+		<Setter Property="MinHeight" Value="28" />
+		<Setter Property="Padding" Value="9,3" />
+		<Setter Property="FontSize" Value="12" />
+		<Setter Property="Cursor" Value="Hand" />
+	</Style>
+	<Style Selector="Button.DangerCompact:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppDangerBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppDangerFgBrush}" />
+	</Style>
+
+	<Style Selector="Button.FilterTab">
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+		<Setter Property="BorderThickness" Value="0" />
+		<Setter Property="CornerRadius" Value="999" />
+		<Setter Property="MinHeight" Value="30" />
+		<Setter Property="Padding" Value="12,4" />
+		<Setter Property="FontSize" Value="12.5" />
+		<Setter Property="Cursor" Value="Hand" />
+	</Style>
+	<Style Selector="Button.FilterTab:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppSubtleBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}" />
+	</Style>
+	<Style Selector="Button.FilterTab.Selected">
+		<Setter Property="Background" Value="{DynamicResource AppAccentSoftBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppAccentSoftFgBrush}" />
+		<Setter Property="FontWeight" Value="SemiBold" />
+	</Style>
+	<Style Selector="Button.FilterTab.Selected:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppAccentSoftBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppAccentSoftFgBrush}" />
+	</Style>
+
+	<Style Selector="TextBox.CleanInput">
+		<Setter Property="MinHeight" Value="36" />
+		<Setter Property="CornerRadius" Value="8" />
+		<Setter Property="VerticalContentAlignment" Value="Center" />
+	</Style>
+
+	<Style Selector="ComboBox.CleanCombo">
+		<Setter Property="MinHeight" Value="34" />
+		<Setter Property="CornerRadius" Value="8" />
+	</Style>
+
+	<Style Selector="ProgressBar">
+		<Setter Property="Foreground" Value="{DynamicResource AppAccentBrush}" />
+		<Setter Property="Background" Value="{DynamicResource AppNeutralBgBrush}" />
+		<Setter Property="CornerRadius" Value="999" />
+	</Style>
+
+	<!-- 后代选择器（空格表示任意层级后代，> 表示直接子元素）：仅微调绿标工具胶囊内的更新按钮外观 -->
+	<Style Selector="Border.ToolChip.Ready Button.CompactAction">
+		<Setter Property="Background" Value="{DynamicResource AppCardBgBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppSuccessFgBrush}" />
+	</Style>
+</Styles>

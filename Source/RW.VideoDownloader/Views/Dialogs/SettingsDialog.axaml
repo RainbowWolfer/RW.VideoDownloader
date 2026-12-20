@@ -1,0 +1,160 @@
+<Window
+	x:Class="RW.VideoDownloader.Views.Dialogs.SettingsDialog"
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:configs="using:RW.VideoDownloader.Core.Configs"
+	xmlns:ic="using:FluentIcons.Avalonia"
+	xmlns:vm="using:RW.VideoDownloader.ViewModels.Dialogs"
+	x:DataType="vm:SettingsDialogViewModel"
+	Title="设置"
+	Width="700"
+	Height="660"
+	MinWidth="600"
+	MinHeight="500"
+	WindowStartupLocation="CenterOwner"
+	Icon="/Assets/AppIcon.ico">
+
+	<Grid RowDefinitions="*,Auto" Margin="20" RowSpacing="14">
+		<!-- HorizontalScrollBarVisibility="Disabled" 让内部卡片随窗口宽度自适应换行，避免出现横向滚动条 -->
+		<ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled">
+			<StackPanel Spacing="14" Margin="0,0,8,0">
+
+				<!-- 下载设置 -->
+				<Border Classes="Card" Padding="16">
+					<StackPanel Spacing="12">
+						<StackPanel Orientation="Horizontal" Spacing="8">
+							<ic:FluentIcon Icon="ArrowDownload" IconSize="Size16" Foreground="{DynamicResource AppAccentBrush}" />
+							<TextBlock Text="下载与外观" FontSize="14.5" FontWeight="SemiBold" />
+						</StackPanel>
+
+						<Grid ColumnDefinitions="120,*,Auto" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="10">
+							<TextBlock Grid.Row="0" Grid.Column="0" Text="默认保存目录" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<TextBox Grid.Row="0" Grid.Column="1" Classes="CleanInput" MaxLength="{x:Static configs:InputLimits.Path}" Text="{Binding DefaultSaveDirectory}" />
+							<Button Grid.Row="0" Grid.Column="2" Classes="SoftAction" Command="{Binding BrowseDefaultSaveDirectoryCommand}" Content="浏览..." />
+
+							<TextBlock Grid.Row="1" Grid.Column="0" Text="文件名模板" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<TextBox Grid.Row="1" Grid.Column="1" Classes="CleanInput" MaxLength="{x:Static configs:InputLimits.Text}" Text="{Binding FileNameTemplate}" />
+							<Button Grid.Row="1" Grid.Column="2" Classes="SoftAction" Command="{Binding ResetFileNameTemplateCommand}" Content="恢复默认" />
+
+							<TextBlock Grid.Row="2" Grid.Column="0" Text="默认画质档位" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<ComboBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Classes="CleanCombo" HorizontalAlignment="Stretch" ItemsSource="{Binding DefaultPresetOptions}" SelectedItem="{Binding SelectedDefaultPreset}" />
+
+							<TextBlock Grid.Row="3" Grid.Column="0" Text="同时下载数量" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<Grid Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" ColumnDefinitions="110,Auto,*" ColumnSpacing="16">
+								<NumericUpDown Grid.Column="0" Value="{Binding MaxConcurrentDownloads}" Minimum="1" Maximum="5" Increment="1" FormatString="0" MinHeight="34" />
+								<TextBlock Grid.Column="1" Text="界面主题" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+								<ComboBox Grid.Column="2" Classes="CleanCombo" HorizontalAlignment="Stretch" ItemsSource="{Binding ThemeModeOptions}" SelectedItem="{Binding SelectedThemeMode}" />
+							</Grid>
+						</Grid>
+
+						<CheckBox IsChecked="{Binding CreatePlaylistSubfolder}" Content="播放列表默认以列表标题创建子文件夹" />
+					</StackPanel>
+				</Border>
+
+				<!-- 网络代理 -->
+				<Border Classes="Card" Padding="16">
+					<StackPanel Spacing="12">
+						<StackPanel Orientation="Horizontal" Spacing="8">
+							<ic:FluentIcon Icon="Globe" IconSize="Size16" Foreground="{DynamicResource AppAccentBrush}" />
+							<TextBlock Text="网络与代理" FontSize="14.5" FontWeight="SemiBold" />
+						</StackPanel>
+
+						<Grid ColumnDefinitions="120,*,Auto" RowDefinitions="Auto,Auto" RowSpacing="10" ColumnSpacing="10">
+							<TextBlock Grid.Row="0" Grid.Column="0" Text="代理模式" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<ComboBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Classes="CleanCombo" HorizontalAlignment="Stretch" ItemsSource="{Binding ProxyModeOptions}" SelectedItem="{Binding SelectedProxyMode}" />
+
+							<TextBlock Grid.Row="1" Grid.Column="0" Text="代理地址" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" IsVisible="{Binding IsManualProxy}" />
+							<TextBox
+								Grid.Row="1"
+								Grid.Column="1"
+								Classes="CleanInput"
+								IsVisible="{Binding IsManualProxy}"
+								MaxLength="{x:Static configs:InputLimits.Text}"
+								Text="{Binding ProxyUrl}"
+								PlaceholderText="socks5://127.0.0.1:10808 或 http://127.0.0.1:7890" />
+							<Button
+								Grid.Row="1"
+								Grid.Column="2"
+								Classes="SoftAction"
+								IsVisible="{Binding IsManualProxy}"
+								IsEnabled="{Binding !IsTestingProxy}"
+								Command="{Binding TestProxyCommand}"
+								Content="测试连通性" />
+						</Grid>
+
+						<TextBlock
+							Text="{Binding ProxyTestResult}"
+							IsVisible="{Binding ProxyTestResult, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+							FontSize="12"
+							Foreground="{DynamicResource AppTextSecondaryBrush}"
+							TextWrapping="Wrap" />
+					</StackPanel>
+				</Border>
+
+				<!-- Cookies -->
+				<Border Classes="Card" Padding="16">
+					<StackPanel Spacing="12">
+						<StackPanel Orientation="Horizontal" Spacing="8">
+							<ic:FluentIcon Icon="Info" IconSize="Size16" Foreground="{DynamicResource AppAccentBrush}" />
+							<TextBlock Text="账号 Cookies（用于需要登录的视频）" FontSize="14.5" FontWeight="SemiBold" />
+						</StackPanel>
+
+						<Grid ColumnDefinitions="120,*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="10">
+							<TextBlock Grid.Row="0" Grid.Column="0" Text="来源" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<ComboBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Classes="CleanCombo" HorizontalAlignment="Stretch" ItemsSource="{Binding CookiesModeOptions}" SelectedItem="{Binding SelectedCookiesMode}" />
+
+							<TextBlock Grid.Row="1" Grid.Column="0" Text="浏览器" VerticalAlignment="Center" IsVisible="{Binding IsBrowserCookies}" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<ComboBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Classes="CleanCombo" HorizontalAlignment="Stretch" IsVisible="{Binding IsBrowserCookies}" ItemsSource="{Binding BrowserOptions}" SelectedItem="{Binding SelectedBrowser}" />
+
+							<TextBlock Grid.Row="2" Grid.Column="0" Text="配置文件名" VerticalAlignment="Center" IsVisible="{Binding IsBrowserCookies}" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Classes="CleanInput" IsVisible="{Binding IsBrowserCookies}" MaxLength="{x:Static configs:InputLimits.Text}" Text="{Binding CookiesBrowserProfile}" PlaceholderText="留空使用默认 Profile" />
+
+							<TextBlock Grid.Row="1" Grid.Column="0" Text="cookies.txt" VerticalAlignment="Center" IsVisible="{Binding IsCookiesFile}" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<TextBox Grid.Row="1" Grid.Column="1" Classes="CleanInput" IsVisible="{Binding IsCookiesFile}" MaxLength="{x:Static configs:InputLimits.Path}" Text="{Binding CookiesFilePath}" />
+							<Button Grid.Row="1" Grid.Column="2" Classes="SoftAction" IsVisible="{Binding IsCookiesFile}" Command="{Binding BrowseCookiesFileCommand}" Content="浏览..." />
+						</Grid>
+					</StackPanel>
+				</Border>
+
+				<!-- 工具链高级项 -->
+				<Border Classes="Card" Padding="16">
+					<StackPanel Spacing="12">
+						<Grid ColumnDefinitions="*,Auto">
+							<StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
+								<ic:FluentIcon Icon="Wrench" IconSize="Size16" Foreground="{DynamicResource AppAccentBrush}" />
+								<TextBlock Text="工具链与更新" FontSize="14.5" FontWeight="SemiBold" />
+							</StackPanel>
+							<Button Grid.Column="1" Classes="CompactAction" Command="{Binding OpenToolsFolderCommand}" Content="打开自管目录" />
+						</Grid>
+
+						<Grid ColumnDefinitions="120,*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="10" ColumnSpacing="10">
+							<TextBlock Grid.Row="0" Grid.Column="0" Text="更新通道" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<ComboBox Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Classes="CleanCombo" HorizontalAlignment="Stretch" ItemsSource="{Binding UpdateChannelOptions}" SelectedItem="{Binding SelectedUpdateChannel}" />
+
+							<TextBlock Grid.Row="1" Grid.Column="0" Text="自定义 yt-dlp" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<TextBox Grid.Row="1" Grid.Column="1" Classes="CleanInput" MaxLength="{x:Static configs:InputLimits.Path}" Text="{Binding CustomYtDlpPath}" PlaceholderText="留空则使用自管目录中的 yt-dlp" />
+							<Button Grid.Row="1" Grid.Column="2" Classes="SoftAction" Command="{Binding BrowseCustomYtDlpCommand}" Content="浏览..." />
+
+							<TextBlock Grid.Row="2" Grid.Column="0" Text="自定义 ffmpeg" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<TextBox Grid.Row="2" Grid.Column="1" Classes="CleanInput" MaxLength="{x:Static configs:InputLimits.Path}" Text="{Binding CustomFfmpegPath}" PlaceholderText="留空则使用自管目录或系统 PATH" />
+							<Button Grid.Row="2" Grid.Column="2" Classes="SoftAction" Command="{Binding BrowseCustomFfmpegCommand}" Content="浏览..." />
+						</Grid>
+
+						<TextBlock
+							Text="{Binding ToolsFolderPath, StringFormat='自管目录：{0}'}"
+							FontSize="11.5"
+							Foreground="{DynamicResource AppTextMutedBrush}"
+							TextWrapping="Wrap" />
+					</StackPanel>
+				</Border>
+
+			</StackPanel>
+		</ScrollViewer>
+
+		<!-- 底部保存按钮 -->
+		<Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+			<Button Grid.Column="1" Classes="SoftAction" Command="{Binding CancelCommand}" Content="取消" />
+			<Button Grid.Column="2" Classes="AccentPrimary" Command="{Binding SaveCommand}" Content="保存设置" />
+		</Grid>
+	</Grid>
+</Window>

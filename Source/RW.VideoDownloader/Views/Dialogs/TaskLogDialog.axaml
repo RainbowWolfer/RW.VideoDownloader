@@ -1,0 +1,39 @@
+<Window
+	x:Class="RW.VideoDownloader.Views.Dialogs.TaskLogDialog"
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:vm="using:RW.VideoDownloader.ViewModels.Dialogs"
+	x:DataType="vm:TaskLogDialogViewModel"
+	Title="任务运行日志"
+	Width="760"
+	Height="520"
+	MinWidth="540"
+	MinHeight="360"
+	WindowStartupLocation="CenterOwner"
+	Icon="/Assets/AppIcon.ico">
+
+	<Grid RowDefinitions="Auto,*,Auto" Margin="20" RowSpacing="12">
+		<StackPanel Grid.Row="0" Spacing="3">
+			<TextBlock Text="{Binding TaskTitle}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+			<TextBlock Text="{Binding TaskUrl}" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" TextTrimming="CharacterEllipsis" />
+		</StackPanel>
+
+		<Border Grid.Row="1" Classes="SubtlePanel" Padding="4">
+			<TextBox
+				Text="{Binding LogContent}"
+				IsReadOnly="True"
+				AcceptsReturn="True"
+				TextWrapping="Wrap"
+				FontFamily="Cascadia Mono, Consolas, JetBrains Mono, monospace"
+				FontSize="12"
+				Background="Transparent"
+				BorderThickness="0" />
+		</Border>
+
+		<Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+			<Button Grid.Column="0" Classes="SoftAction" Command="{Binding RefreshCommand}" Content="刷新" />
+			<Button Grid.Column="2" Classes="SoftAction" Command="{Binding CopyCommand}" Content="{Binding CopyButtonText}" />
+			<Button Grid.Column="3" Classes="AccentPrimary" Command="{Binding CloseCommand}" Content="关闭" />
+		</Grid>
+	</Grid>
+</Window>

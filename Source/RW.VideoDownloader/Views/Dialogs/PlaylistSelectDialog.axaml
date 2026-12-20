@@ -1,0 +1,118 @@
+<Window
+	x:Class="RW.VideoDownloader.Views.Dialogs.PlaylistSelectDialog"
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:configs="using:RW.VideoDownloader.Core.Configs"
+	xmlns:ic="using:FluentIcons.Avalonia"
+	xmlns:vm="using:RW.VideoDownloader.ViewModels.Dialogs"
+	x:DataType="vm:PlaylistSelectDialogViewModel"
+	Title="选择播放列表剧集"
+	Width="760"
+	Height="600"
+	MinWidth="640"
+	MinHeight="460"
+	WindowStartupLocation="CenterOwner"
+	Icon="/Assets/AppIcon.ico">
+
+	<Grid RowDefinitions="Auto,Auto,*,Auto" Margin="20" RowSpacing="12">
+		<!-- 标题区 -->
+		<StackPanel Grid.Row="0" Spacing="4">
+			<TextBlock
+				Text="{Binding PlaylistTitle}"
+				FontSize="16"
+				FontWeight="SemiBold"
+				TextTrimming="CharacterEllipsis" />
+			<TextBlock
+				Text="{Binding TotalCount, StringFormat='共 {0} 个视频，勾选需要下载的剧集'}"
+				FontSize="12.5"
+				Foreground="{DynamicResource AppTextMutedBrush}" />
+		</StackPanel>
+
+		<!-- 搜索与全选/反选 -->
+		<Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+			<TextBox
+				Grid.Column="0"
+				Classes="CleanInput"
+				MaxLength="{x:Static configs:InputLimits.Text}"
+				Text="{Binding SearchKeyword}"
+				PlaceholderText="按标题或 UP 主筛选...">
+				<!-- Avalonia TextBox 原生支持 InnerLeftContent / InnerRightContent，嵌入搜索图标无需重写 ControlTemplate -->
+				<TextBox.InnerLeftContent>
+					<ic:FluentIcon
+						Icon="Search"
+						IconSize="Size16"
+						Margin="10,0,0,0"
+						Foreground="{DynamicResource AppTextMutedBrush}" />
+				</TextBox.InnerLeftContent>
+			</TextBox>
+			<Button Grid.Column="1" Classes="SoftAction" Command="{Binding SelectAllVisibleCommand}" Content="全选当前" />
+			<Button Grid.Column="2" Classes="SoftAction" Command="{Binding InvertVisibleSelectionCommand}" Content="反选" />
+		</Grid>
+
+		<!-- 虚拟化列表 -->
+		<Border Grid.Row="2" Classes="SubtlePanel" Padding="4">
+			<ListBox
+				ItemsSource="{Binding FilteredEntries}"
+				Background="Transparent"
+				BorderThickness="0">
+				<ListBox.ItemTemplate>
+					<DataTemplate x:DataType="vm:SelectablePlaylistEntry">
+						<Grid ColumnDefinitions="Auto,40,*,Auto" ColumnSpacing="8" Margin="4,3">
+							<CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" VerticalAlignment="Center" />
+							<TextBlock
+								Grid.Column="1"
+								Text="{Binding Index, StringFormat='{}{0:D2}'}"
+								Foreground="{DynamicResource AppTextMutedBrush}"
+								VerticalAlignment="Center"
+								FontSize="12.5" />
+							<TextBlock
+								Grid.Column="2"
+								Text="{Binding Title}"
+								TextTrimming="CharacterEllipsis"
+								VerticalAlignment="Center"
+								FontSize="13" />
+							<TextBlock
+								Grid.Column="3"
+								Text="{Binding DurationText}"
+								Foreground="{DynamicResource AppTextMutedBrush}"
+								VerticalAlignment="Center"
+								FontSize="12"
+								Margin="8,0,4,0" />
+						</Grid>
+					</DataTemplate>
+				</ListBox.ItemTemplate>
+			</ListBox>
+		</Border>
+
+		<!-- 底部选项与操作 -->
+		<Border Grid.Row="3" Classes="SubtlePanel" Padding="14,12">
+			<StackPanel Spacing="12">
+				<Grid ColumnDefinitions="Auto,190,Auto,*,Auto" ColumnSpacing="10">
+					<TextBlock Grid.Column="0" Text="画质" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+					<ComboBox
+						Grid.Column="1"
+						Classes="CleanCombo"
+						HorizontalAlignment="Stretch"
+						ItemsSource="{Binding Presets}"
+						SelectedItem="{Binding SelectedPreset}" />
+					<TextBlock Grid.Column="2" Text="保存到" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+					<TextBox
+						Grid.Column="3"
+						Classes="CleanInput"
+						MaxLength="{x:Static configs:InputLimits.Path}"
+						Text="{Binding SaveDirectory}" />
+					<Button Grid.Column="4" Classes="SoftAction" Command="{Binding BrowseSaveDirectoryCommand}" Content="浏览..." />
+				</Grid>
+
+				<Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+					<CheckBox
+						Grid.Column="0"
+						IsChecked="{Binding CreateSubfolder}"
+						Content="以播放列表标题创建子文件夹并按序号命名" />
+					<Button Grid.Column="1" Classes="SoftAction" Command="{Binding CancelCommand}" Content="取消" />
+					<Button Grid.Column="2" Classes="AccentPrimary" Command="{Binding ConfirmCommand}" Content="{Binding ConfirmButtonText}" />
+				</Grid>
+			</StackPanel>
+		</Border>
+	</Grid>
+</Window>
