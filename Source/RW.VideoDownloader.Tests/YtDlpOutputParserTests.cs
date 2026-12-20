@@ -81,6 +81,12 @@ public class YtDlpOutputParserTests {
 		Assert.NotNull(done);
 		Assert.Equal(StructuredLineKind.DoneFilePath, done.Kind);
 		Assert.Equal(@"D:\Downloads\Sample [abc].mp4", done.FilePath);
+
+		ParsedStructuredLine? frag = YtDlpOutputParser.TryParseStructuredLine("[RW_DL]|downloading|102400|NA|NA|51200|10|5|20");
+		Assert.NotNull(frag);
+		Assert.Equal(StructuredLineKind.DownloadProgress, frag.Kind);
+		Assert.Null(frag.TotalBytes);
+		Assert.Equal(25.0, frag.FragmentPercent);
 	}
 
 	[Fact]

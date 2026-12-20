@@ -18,7 +18,7 @@
 		<Authors>RainbowWolfer</Authors>
 		<Copyright>Copyright © 2026 RainbowWolfer. All rights reserved.</Copyright>
 
-		<Version>0.1.0</Version>
+		<Version>0.1.1</Version>
 		<RW_Common_Version>1.0.56</RW_Common_Version>
 
 		<BuildTime>$([System.DateTime]::Now.ToString('yyyyMMdd.HHmm'))</BuildTime>

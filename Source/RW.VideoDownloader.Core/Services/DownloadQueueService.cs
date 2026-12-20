@@ -144,6 +144,7 @@ public sealed class DownloadQueueService {
 		RunOnUi(() => {
 			task.ErrorMessage = null;
 			task.StatusDetail = "准备重试（支持断点续传）";
+			task.CurrentStreamIndex = 0;
 			task.SpeedBytesPerSec = null;
 			task.EtaSeconds = null;
 			task.Status = DownloadTaskStatus.Queued;
@@ -244,6 +245,10 @@ public sealed class DownloadQueueService {
 		RunOnUi(() => {
 			task.ErrorMessage = null;
 			task.StatusDetail = string.Empty;
+			task.CurrentStreamIndex = 0;
+			task.DownloadedBytes = 0;
+			task.TotalBytes = null;
+			task.ProgressPercent = 0;
 			task.SpeedBytesPerSec = null;
 			task.EtaSeconds = null;
 			task.Status = DownloadTaskStatus.Downloading;
@@ -318,6 +323,14 @@ public sealed class DownloadQueueService {
 		ParsedStructuredLine? parsed = YtDlpOutputParser.TryParseStructuredLine(line);
 		if (parsed is null) {
 			task.AppendLog(line);
+			if (line.TrimStart().StartsWith("[download] Destination:", StringComparison.OrdinalIgnoreCase)) {
+				RunOnUi(() => {
+					task.CurrentStreamIndex++;
+					task.TotalBytes = null;
+					task.DownloadedBytes = 0;
+					task.ProgressPercent = 0;
+				});
+			}
 			return;
 		}
 
@@ -329,9 +342,11 @@ public sealed class DownloadQueueService {
 					}
 					task.Status = DownloadTaskStatus.Downloading;
 					task.DownloadedBytes = Math.Max(0, parsed.DownloadedBytes);
+					task.TotalBytes = parsed.TotalBytes;
 					if (parsed.TotalBytes is > 0) {
-						task.TotalBytes = parsed.TotalBytes;
 						task.ProgressPercent = Math.Clamp(parsed.DownloadedBytes * 100d / parsed.TotalBytes.Value, 0, 100);
+					} else if (parsed.FragmentPercent is not null) {
+						task.ProgressPercent = parsed.FragmentPercent.Value;
 					}
 					task.SpeedBytesPerSec = parsed.SpeedBytesPerSec;
 					task.EtaSeconds = parsed.EtaSeconds;

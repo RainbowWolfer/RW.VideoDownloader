@@ -54,7 +54,30 @@ public class YtDlpArgumentBuilderTests {
 		Assert.Contains(@"D:\cookies.txt", args);
 		Assert.Contains("--no-playlist", args);
 		Assert.Contains("--continue", args);
+		Assert.Contains("--print", args);
+		Assert.Contains("--no-quiet", args);
+		Assert.Contains("--progress", args);
+		Assert.Contains("--progress-delta", args);
 		Assert.Equal("--", args[^2]);
+	}
+
+	[Fact]
+	public void BuildCommonArgs_ProxyModesMatchNetworkFactorySemantics() {
+		AppSettingsModel direct = new() { ProxyMode = ProxyMode.None };
+		IReadOnlyList<string> directArgs = YtDlpArgumentBuilder.BuildCommonArgs(direct);
+		int directProxyIdx = -1;
+		for (int i = 0; i < directArgs.Count; i++) {
+			if (directArgs[i] == "--proxy") {
+				directProxyIdx = i;
+				break;
+			}
+		}
+		Assert.True(directProxyIdx >= 0);
+		Assert.Equal(string.Empty, directArgs[directProxyIdx + 1]);
+
+		AppSettingsModel system = new() { ProxyMode = ProxyMode.System };
+		IReadOnlyList<string> systemArgs = YtDlpArgumentBuilder.BuildCommonArgs(system);
+		Assert.DoesNotContain("--proxy", systemArgs);
 	}
 
 	[Fact]

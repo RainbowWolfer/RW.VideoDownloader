@@ -38,7 +38,7 @@ public sealed class AppSettingsModel {
 	public bool CreatePlaylistSubfolder { get; set; } = true;
 	public int MaxConcurrentDownloads { get; set; } = 2;
 
-	public ProxyMode ProxyMode { get; set; } = ProxyMode.None;
+	public ProxyMode ProxyMode { get; set; } = ProxyMode.System;
 	public string ProxyUrl { get; set; } = DefaultProxyUrl;
 
 	public CookiesMode CookiesMode { get; set; } = CookiesMode.None;

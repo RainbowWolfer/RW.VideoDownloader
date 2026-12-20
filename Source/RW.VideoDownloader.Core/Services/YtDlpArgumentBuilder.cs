@@ -19,10 +19,19 @@ public static class YtDlpArgumentBuilder {
 			"utf-8"
 		];
 
-		string? proxyUrl = AppSettingsService.GetEffectiveProxyUrl(settings);
-		if (proxyUrl.IsNotBlank()) {
+		// 与 NetworkFactory 严格对齐三种代理语义：
+		// - Manual: 显式传入用户代理地址
+		// - None: 传入 --proxy "" 强制直连，避免 yt-dlp 隐式走系统代理而 HttpClient 直连造成行为分裂
+		// - System: 不传 --proxy，让 yt-dlp 跟随系统代理
+		if (settings.ProxyMode == ProxyMode.Manual) {
+			string? proxyUrl = AppSettingsService.GetEffectiveProxyUrl(settings);
+			if (proxyUrl.IsNotBlank()) {
+				args.Add("--proxy");
+				args.Add(proxyUrl);
+			}
+		} else if (settings.ProxyMode == ProxyMode.None) {
 			args.Add("--proxy");
-			args.Add(proxyUrl);
+			args.Add(string.Empty);
 		}
 
 		switch (settings.CookiesMode) {
@@ -63,10 +72,19 @@ public static class YtDlpArgumentBuilder {
 			"utf-8"
 		];
 
-		string? proxyUrl = AppSettingsService.GetEffectiveProxyUrl(settings);
-		if (proxyUrl.IsNotBlank()) {
+		// 与 NetworkFactory 严格对齐三种代理语义：
+		// - Manual: 显式传入用户代理地址
+		// - None: 传入 --proxy "" 强制直连，避免 yt-dlp 隐式走系统代理而 HttpClient 直连造成行为分裂
+		// - System: 不传 --proxy，让 yt-dlp 跟随系统代理
+		if (settings.ProxyMode == ProxyMode.Manual) {
+			string? proxyUrl = AppSettingsService.GetEffectiveProxyUrl(settings);
+			if (proxyUrl.IsNotBlank()) {
+				args.Add("--proxy");
+				args.Add(proxyUrl);
+			}
+		} else if (settings.ProxyMode == ProxyMode.None) {
 			args.Add("--proxy");
-			args.Add(proxyUrl);
+			args.Add(string.Empty);
 		}
 
 		if (settings.UpdateChannel == UpdateChannel.Nightly) {
@@ -90,11 +108,17 @@ public static class YtDlpArgumentBuilder {
 			"--continue",
 			"--no-playlist",
 			"--progress-template",
-			$"download:{DownloadProgressPrefix}|%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s",
+			$"download:{DownloadProgressPrefix}|%(progress.status)s|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(progress.fragment_index)s|%(progress.fragment_count)s",
 			"--progress-template",
 			$"postprocess:{PostProcessPrefix}|%(progress.status)s|%(progress.postprocessor)s",
 			"--print",
-			$"after_move:{DoneFilePathPrefix}|%(filepath)s"
+			$"after_move:{DoneFilePathPrefix}|%(filepath)s",
+			// 关键避坑：--print 会隐式启用 --quiet 静默模式，导致 [RW_DL] 进度行与普通日志被吞掉；
+			// 必须显式跟上 --no-quiet --progress，并用 --progress-delta 限制刷新频率约 4Hz 防刷爆 UI 队列。
+			"--no-quiet",
+			"--progress",
+			"--progress-delta",
+			"0.25"
 		];
 
 		if (ffmpegDirectory.IsNotBlank()) {

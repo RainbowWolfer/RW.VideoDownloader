@@ -73,6 +73,10 @@ public sealed partial class DownloadTaskItem : ObservableObject {
 
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(ProgressSummaryText))]
+	private int currentStreamIndex;
+
+	[ObservableProperty]
+	[NotifyPropertyChangedFor(nameof(ProgressSummaryText))]
 	private string statusDetail = string.Empty;
 
 	[ObservableProperty]
@@ -117,9 +121,17 @@ public sealed partial class DownloadTaskItem : ObservableObject {
 					return $"等待调度 · 保存至 {SaveDirectory}";
 				case DownloadTaskStatus.Downloading:
 					List<string> parts = [];
+					if (CurrentStreamIndex >= 2) {
+						parts.Add($"分流 {CurrentStreamIndex}（音频/附加流）");
+					}
 					if (TotalBytes is > 0) {
 						parts.Add($"{ProgressPercent:0.0}%");
 						parts.Add($"{DownloadedBytes.FileSizeToString()} / {TotalBytes.Value.FileSizeToString()}");
+					} else if (ProgressPercent > 0.01) {
+						parts.Add($"{ProgressPercent:0.0}%");
+						if (DownloadedBytes > 0) {
+							parts.Add($"已下载 {DownloadedBytes.FileSizeToString()}");
+						}
 					} else if (DownloadedBytes > 0) {
 						parts.Add($"已下载 {DownloadedBytes.FileSizeToString()}");
 					} else {

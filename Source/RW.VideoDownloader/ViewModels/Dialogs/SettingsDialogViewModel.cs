@@ -25,9 +25,9 @@ public sealed partial class SettingsDialogViewModel : ObservableObject {
 	private CancellationTokenSource? testCts;
 
 	public IReadOnlyList<NamedOption<ProxyMode>> ProxyModeOptions { get; } = [
+		new(ProxyMode.System, "跟随系统代理（默认）"),
 		new(ProxyMode.None, "直连（不使用代理）"),
-		new(ProxyMode.Manual, "手动代理（推荐对接 v2rayN）"),
-		new(ProxyMode.System, "跟随系统代理")
+		new(ProxyMode.Manual, "手动代理（推荐对接 v2rayN）")
 	];
 
 	public IReadOnlyList<NamedOption<CookiesMode>> CookiesModeOptions { get; } = [

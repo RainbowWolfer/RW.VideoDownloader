@@ -24,7 +24,8 @@ public sealed record ParsedStructuredLine(
 	double? SpeedBytesPerSec = null,
 	double? EtaSeconds = null,
 	string PostProcessor = "",
-	string FilePath = "");
+	string FilePath = "",
+	double? FragmentPercent = null);
 
 /// <summary>
 /// 纯无状态 yt-dlp JSON 元数据、结构化进度行与错误文案解析器。
@@ -164,6 +165,14 @@ public static class YtDlpOutputParser {
 			long? total = ParseFlexibleLong(parts[3]) ?? ParseFlexibleLong(parts[4]);
 			double? speed = ParseFlexibleDouble(parts[5]);
 			double? eta = ParseFlexibleDouble(parts[6]);
+			double? fragmentPercent = null;
+			if (parts.Length >= 9) {
+				double? fragIndex = ParseFlexibleDouble(parts[7]);
+				double? fragCount = ParseFlexibleDouble(parts[8]);
+				if (fragIndex is >= 0 && fragCount is > 0) {
+					fragmentPercent = Math.Clamp(fragIndex.Value * 100d / fragCount.Value, 0, 100);
+				}
+			}
 
 			return new ParsedStructuredLine(
 				StructuredLineKind.DownloadProgress,
@@ -171,7 +180,8 @@ public static class YtDlpOutputParser {
 				DownloadedBytes: downloaded,
 				TotalBytes: total is > 0 ? total : null,
 				SpeedBytesPerSec: speed is > 0 ? speed : null,
-				EtaSeconds: eta is >= 0 ? eta : null);
+				EtaSeconds: eta is >= 0 ? eta : null,
+				FragmentPercent: fragmentPercent);
 		}
 
 		if (trimmed.StartsWith($"{YtDlpArgumentBuilder.PostProcessPrefix}|", StringComparison.Ordinal)) {

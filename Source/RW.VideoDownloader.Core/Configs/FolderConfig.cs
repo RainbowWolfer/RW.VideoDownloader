@@ -12,6 +12,8 @@ namespace RW.VideoDownloader.Core.Configs;
 /// 跨平台应用目录配置（Windows 映射至 %LOCALAPPDATA%，Linux 映射至 ~/.local/share）。
 /// </summary>
 public static class FolderConfig {
+	private static string? customAppRootOverride;
+
 	public static string ExeFolder => AppDomain.CurrentDomain.BaseDirectory;
 
 	public static string LocalFolder {
@@ -24,7 +26,17 @@ public static class FolderConfig {
 		}
 	}
 
-	public static string LocalAppFolder => EnsureDirectory(Path.Combine(LocalFolder, AppConfig.CompanyName, AppConfig.AppName));
+	public static string LocalAppFolder => EnsureDirectory(
+		customAppRootOverride.IsNotBlank()
+			? customAppRootOverride
+			: Path.Combine(LocalFolder, AppConfig.CompanyName, AppConfig.AppName));
+
+	/// <summary>
+	/// 仅供自动化测试在程序集初始化阶段覆盖根目录，避免污染用户正在使用的本地配置与队列文件。
+	/// </summary>
+	public static void UseCustomRootForTesting(string rootPath) {
+		customAppRootOverride = rootPath;
+	}
 
 	[Initialize] public static string DataFolder => EnsureDirectory(Path.Combine(LocalAppFolder, "Data"));
 	[Initialize] public static string ToolsFolder => EnsureDirectory(Path.Combine(LocalAppFolder, "Tools"));
