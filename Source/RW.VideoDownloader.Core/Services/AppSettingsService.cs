@@ -53,5 +53,7 @@ public sealed class AppSettingsService : JsonSettingsServiceBase<AppSettingsMode
 		settings.CookiesFilePath = settings.CookiesFilePath.TrimmedSafeString();
 		settings.CustomYtDlpPath = settings.CustomYtDlpPath.TrimmedSafeString();
 		settings.CustomFfmpegPath = settings.CustomFfmpegPath.TrimmedSafeString();
+		settings.WindowWidth = double.IsFinite(settings.WindowWidth) ? Math.Clamp(settings.WindowWidth, 820, 3840) : 1040;
+		settings.WindowHeight = double.IsFinite(settings.WindowHeight) ? Math.Clamp(settings.WindowHeight, 560, 2160) : 780;
 	}
 }

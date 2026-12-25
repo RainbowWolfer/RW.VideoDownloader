@@ -53,6 +53,9 @@ public sealed class AppSettingsModel {
 	public ThemeMode ThemeMode { get; set; } = ThemeMode.System;
 	public QualityPresetKind DefaultQualityPreset { get; set; } = QualityPresetKind.BestMp4;
 
+	public double WindowWidth { get; set; } = 1040;
+	public double WindowHeight { get; set; } = 780;
+
 	public AppSettingsModel Clone() => new() {
 		DefaultSaveDirectory = DefaultSaveDirectory,
 		FileNameTemplate = FileNameTemplate,
@@ -68,6 +71,8 @@ public sealed class AppSettingsModel {
 		CustomYtDlpPath = CustomYtDlpPath,
 		CustomFfmpegPath = CustomFfmpegPath,
 		ThemeMode = ThemeMode,
-		DefaultQualityPreset = DefaultQualityPreset
+		DefaultQualityPreset = DefaultQualityPreset,
+		WindowWidth = WindowWidth,
+		WindowHeight = WindowHeight
 	};
 }

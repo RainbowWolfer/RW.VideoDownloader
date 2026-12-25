@@ -1,5 +1,6 @@
 using RW.Common.Helpers;
 using RW.VideoDownloader.Core.Models;
+using System;
 using System.Collections.Generic;
 
 namespace RW.VideoDownloader.Core.Services;
@@ -53,16 +54,80 @@ public static class YtDlpArgumentBuilder {
 		return args;
 	}
 
-	public static IReadOnlyList<string> BuildParseArgs(string url, AppSettingsModel settings) {
+	public static IReadOnlyList<string> BuildParseArgs(
+		string url,
+		AppSettingsModel settings,
+		bool preferSingleVideo = false,
+		bool forcePlaylist = false) {
+
 		List<string> args = [
 			.. BuildCommonArgs(settings),
 			"--dump-single-json",
 			"--flat-playlist",
-			"--no-warnings",
-			"--",
-			url.Trim()
+			"--no-warnings"
 		];
+
+		if (preferSingleVideo) {
+			args.Add("--no-playlist");
+		} else if (forcePlaylist) {
+			args.Add("--yes-playlist");
+		}
+
+		args.Add("--");
+		args.Add(url.Trim());
 		return args;
+	}
+
+	/// <summary>
+	/// 判断链接是否同时携带了单集标识与播放列表参数（例如 YouTube watch?v=xxx&amp;list=PLyyy 或 youtu.be/xxx?list=PLyyy）。
+	/// 命中时默认优先秒解当前单视频，避免误拉取整套大合集。
+	/// </summary>
+	public static bool IsMixedVideoAndPlaylistUrl(string? url) {
+		if (url.IsBlank() || !Uri.TryCreate(url.Trim(), UriKind.Absolute, out Uri? uri)) {
+			return false;
+		}
+
+		string query = uri.Query;
+		if (query.IsBlank() || !ContainsQueryKey(query, "list")) {
+			return false;
+		}
+
+		string host = uri.Host.ToLowerInvariant();
+		string path = uri.AbsolutePath;
+
+		if (host.EndsWith("youtu.be", StringComparison.Ordinal)) {
+			return path.Trim('/').Length > 0;
+		}
+
+		if (host.Contains("youtube.com", StringComparison.Ordinal)) {
+			if (ContainsQueryKey(query, "v")) {
+				return true;
+			}
+			if (path.StartsWith("/shorts/", StringComparison.OrdinalIgnoreCase) || path.StartsWith("/live/", StringComparison.OrdinalIgnoreCase)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private static bool ContainsQueryKey(string query, string key) {
+		string trimmed = query.TrimStart('?');
+		if (trimmed.IsBlank()) {
+			return false;
+		}
+
+		string[] pairs = trimmed.Split('&', StringSplitOptions.RemoveEmptyEntries);
+		foreach (string pair in pairs) {
+			int eqIdx = pair.IndexOf('=');
+			string name = eqIdx >= 0 ? pair[..eqIdx] : pair;
+			string val = eqIdx >= 0 ? pair[(eqIdx + 1)..] : string.Empty;
+			if (string.Equals(name, key, StringComparison.OrdinalIgnoreCase) && val.IsNotBlank()) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	public static IReadOnlyList<string> BuildUpdateArgs(AppSettingsModel settings) {

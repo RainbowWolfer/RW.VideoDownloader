@@ -38,6 +38,19 @@ public sealed class DownloadQueueService {
 
 	public bool HasActiveTasks => Tasks.Any(t => t.IsActive);
 
+	public int ActiveTaskCount => Tasks.Count(t => t.IsActive);
+
+	public bool HasActiveUrl(string? url) {
+		string normalized = NormalizeUrlForComparison(url);
+		if (normalized.IsBlank()) {
+			return false;
+		}
+		return Tasks.Any(t => t.IsActive && string.Equals(NormalizeUrlForComparison(t.Url), normalized, StringComparison.OrdinalIgnoreCase));
+	}
+
+	private static string NormalizeUrlForComparison(string? url) =>
+		url.TrimmedSafeString().TrimEnd('/');
+
 	public event EventHandler? QueueStateChanged;
 
 	private DownloadQueueService() {
@@ -155,9 +168,13 @@ public sealed class DownloadQueueService {
 		SchedulePending();
 	}
 
-	public void RemoveTask(DownloadTaskItem task) {
+	public void RemoveTask(DownloadTaskItem task, bool deleteResidualTempFiles = false) {
 		if (task.IsActive) {
 			CancelTask(task);
+		}
+
+		if (deleteResidualTempFiles) {
+			_ = task.DeleteResidualTempFiles();
 		}
 
 		RunOnUi(() => {
@@ -323,7 +340,11 @@ public sealed class DownloadQueueService {
 		ParsedStructuredLine? parsed = YtDlpOutputParser.TryParseStructuredLine(line);
 		if (parsed is null) {
 			task.AppendLog(line);
-			if (line.TrimStart().StartsWith("[download] Destination:", StringComparison.OrdinalIgnoreCase)) {
+			string trimmedLine = line.TrimStart();
+			const string destPrefix = "[download] Destination:";
+			if (trimmedLine.StartsWith(destPrefix, StringComparison.OrdinalIgnoreCase)) {
+				string destPath = trimmedLine[destPrefix.Length..].Trim();
+				task.RegisterDestinationPath(destPath);
 				RunOnUi(() => {
 					task.CurrentStreamIndex++;
 					task.TotalBytes = null;

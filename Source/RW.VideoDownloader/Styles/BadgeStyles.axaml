@@ -1,6 +1,6 @@
 <!--
 	徽章与状态胶囊样式（BadgeStyles.axaml）：
-	存放 PillBadge、StatusBadge、QualityBadge 与顶栏 ToolChip 样式。
+	存放 PillBadge、StatusBadge、QualityBadge 与顶栏 ToolChip / ToolChipButton 样式。
 	注意：本文件含 Border.ToolChip.Ready Button.CompactAction 后代覆盖规则，
 	因此在 App.axaml 的 <Application.Styles> 中必须排在 ControlStyles.axaml 之后（后加载覆盖先加载）。
 -->
@@ -11,7 +11,7 @@
 
 	<Design.PreviewWith>
 		<Border
-			Width="560"
+			Width="580"
 			Padding="20"
 			Background="{DynamicResource AppWindowBgBrush}">
 			<Border Classes="Card">
@@ -41,15 +41,15 @@
 
 					<!-- 工具链胶囊 -->
 					<StackPanel Spacing="8">
-						<TextBlock Text="ToolChip（.Ready / .Missing / 默认）" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
+						<TextBlock Text="ToolChip / ToolChipButton（.Ready / .Missing / .ProxyActive）" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
 						<WrapPanel Orientation="Horizontal" ItemSpacing="8" LineSpacing="8">
 							<Border Classes="ToolChip Ready">
 								<StackPanel Orientation="Horizontal" Spacing="7">
 									<ic:FluentIcon Icon="CheckmarkCircle" IconSize="Size16" Foreground="{DynamicResource AppSuccessFgBrush}" />
 									<TextBlock Text="yt-dlp 2026.12.12" FontSize="12" FontWeight="Medium" VerticalAlignment="Center" />
-									<Button Classes="CompactAction" MinHeight="22" Padding="7,1" FontSize="11.5">
+									<Button Classes="CompactAction" MinHeight="22" Padding="7,1" FontSize="12">
 										<StackPanel Orientation="Horizontal" Spacing="4">
-											<ic:FluentIcon Icon="ArrowSync" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+											<ic:FluentIcon Icon="ArrowSync" IconSize="Size16" FontSize="12" VerticalAlignment="Center" />
 											<TextBlock Text="更新" VerticalAlignment="Center" />
 										</StackPanel>
 									</Button>
@@ -60,21 +60,28 @@
 								<StackPanel Orientation="Horizontal" Spacing="7">
 									<ic:FluentIcon Icon="Warning" IconSize="Size16" Foreground="{DynamicResource AppWarningFgBrush}" />
 									<TextBlock Text="ffmpeg 未安装" FontSize="12" FontWeight="Medium" VerticalAlignment="Center" />
-									<Button Classes="CompactAction" MinHeight="22" Padding="7,1" FontSize="11.5">
+									<Button Classes="CompactAction" MinHeight="22" Padding="7,1" FontSize="12">
 										<StackPanel Orientation="Horizontal" Spacing="4">
-											<ic:FluentIcon Icon="ArrowDownload" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+											<ic:FluentIcon Icon="ArrowDownload" IconSize="Size16" FontSize="12" VerticalAlignment="Center" />
 											<TextBlock Text="获取" VerticalAlignment="Center" />
 										</StackPanel>
 									</Button>
 								</StackPanel>
 							</Border>
 
-							<Border Classes="ToolChip">
+							<Button Classes="ToolChipButton ProxyActive">
 								<StackPanel Orientation="Horizontal" Spacing="5">
-									<ic:FluentIcon Icon="Globe" IconSize="Size16" Foreground="{DynamicResource AppTextMutedBrush}" />
-									<TextBlock Text="系统代理" FontSize="12" Foreground="{DynamicResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
+									<ic:FluentIcon Icon="Globe" IconSize="Size16" />
+									<TextBlock Text="系统代理" FontSize="12" FontWeight="Medium" VerticalAlignment="Center" />
 								</StackPanel>
-							</Border>
+							</Button>
+
+							<Button Classes="ToolChipButton">
+								<StackPanel Orientation="Horizontal" Spacing="5">
+									<ic:FluentIcon Icon="Globe" IconSize="Size16" />
+									<TextBlock Text="直连" FontSize="12" VerticalAlignment="Center" />
+								</StackPanel>
+							</Button>
 						</WrapPanel>
 					</StackPanel>
 				</StackPanel>
@@ -100,7 +107,7 @@
 		<Setter Property="Background" Value="{DynamicResource AppNeutralBgBrush}" />
 	</Style>
 	<Style Selector="Border.StatusBadge > TextBlock">
-		<Setter Property="FontSize" Value="11.5" />
+		<Setter Property="FontSize" Value="12" />
 		<Setter Property="FontWeight" Value="Medium" />
 		<Setter Property="Foreground" Value="{DynamicResource AppNeutralFgBrush}" />
 	</Style>
@@ -136,7 +143,7 @@
 		<Setter Property="Background" Value="{DynamicResource AppAccentSoftBgBrush}" />
 	</Style>
 	<Style Selector="Border.QualityBadge > TextBlock">
-		<Setter Property="FontSize" Value="11.5" />
+		<Setter Property="FontSize" Value="12" />
 		<Setter Property="FontWeight" Value="SemiBold" />
 		<Setter Property="Foreground" Value="{DynamicResource AppAccentSoftFgBrush}" />
 	</Style>
@@ -169,5 +176,40 @@
 		<Setter Property="Background" Value="{DynamicResource AppCardBgBrush}" />
 		<Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
 		<Setter Property="Foreground" Value="{DynamicResource AppSuccessFgBrush}" />
+	</Style>
+
+	<!-- 可点击的顶栏代理胶囊按钮：开启代理时高亮，点击直接打开设置对话框 -->
+	<Style Selector="Button.ToolChipButton">
+		<Setter Property="Background" Value="{DynamicResource AppSubtleBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
+		<Setter Property="BorderBrush" Value="{DynamicResource AppBorderBrush}" />
+		<Setter Property="BorderThickness" Value="1" />
+		<Setter Property="CornerRadius" Value="8" />
+		<Setter Property="MinHeight" Value="30" />
+		<Setter Property="Padding" Value="9,4" />
+		<Setter Property="FontSize" Value="12" />
+		<Setter Property="VerticalAlignment" Value="Center" />
+		<Setter Property="Cursor" Value="Hand" />
+	</Style>
+	<Style Selector="Button.ToolChipButton ic|FluentIcon">
+		<Setter Property="Foreground" Value="{DynamicResource AppTextMutedBrush}" />
+	</Style>
+	<Style Selector="Button.ToolChipButton:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppBorderBrush}" />
+	</Style>
+	<Style Selector="Button.ToolChipButton.ProxyActive">
+		<Setter Property="Background" Value="{DynamicResource AppAccentSoftBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppAccentSoftFgBrush}" />
+		<Setter Property="BorderBrush" Value="Transparent" />
+	</Style>
+	<Style Selector="Button.ToolChipButton.ProxyActive TextBlock">
+		<Setter Property="Foreground" Value="{DynamicResource AppAccentSoftFgBrush}" />
+	</Style>
+	<Style Selector="Button.ToolChipButton.ProxyActive ic|FluentIcon">
+		<Setter Property="Foreground" Value="{DynamicResource AppAccentSoftFgBrush}" />
+	</Style>
+	<Style Selector="Button.ToolChipButton.ProxyActive:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppAccentSoftBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppAccentSoftFgBrush}" />
 	</Style>
 </Styles>

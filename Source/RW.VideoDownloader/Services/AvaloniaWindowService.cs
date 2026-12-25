@@ -18,6 +18,13 @@ public interface IWindowInteractionService {
 	Task<PlaylistSelectionResult?> ShowPlaylistDialogAsync(MediaParseResult playlist);
 	Task<bool> ShowSettingsDialogAsync();
 	Task ShowTaskLogDialogAsync(DownloadTaskItem task);
+	Task<ConfirmDialogChoice> ShowConfirmDialogAsync(
+		string title,
+		string message,
+		string primaryText,
+		string cancelText = "取消",
+		string? secondaryText = null,
+		bool isPrimaryDanger = false);
 }
 
 /// <summary>
@@ -119,5 +126,20 @@ public sealed class AvaloniaWindowService : IWindowInteractionService {
 		TaskLogDialogViewModel vm = new(task, dialog, this);
 		dialog.DataContext = vm;
 		await dialog.ShowDialog(mainWindow);
+	}
+
+	public async Task<ConfirmDialogChoice> ShowConfirmDialogAsync(
+		string title,
+		string message,
+		string primaryText,
+		string cancelText = "取消",
+		string? secondaryText = null,
+		bool isPrimaryDanger = false) {
+
+		ConfirmDialog dialog = new();
+		ConfirmDialogViewModel vm = new(dialog, title, message, primaryText, cancelButtonText: cancelText, secondaryButtonText: secondaryText, isPrimaryDanger: isPrimaryDanger);
+		dialog.DataContext = vm;
+		ConfirmDialogChoice? result = await dialog.ShowDialog<ConfirmDialogChoice?>(mainWindow);
+		return result ?? ConfirmDialogChoice.Canceled;
 	}
 }

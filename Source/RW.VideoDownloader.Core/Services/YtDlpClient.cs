@@ -21,14 +21,19 @@ public sealed class YtDlpClient {
 	private YtDlpClient() {
 	}
 
-	public async Task<MediaParseResult> ParseAsync(string url, CancellationToken cancellationToken) {
+	public async Task<MediaParseResult> ParseAsync(
+		string url,
+		CancellationToken cancellationToken,
+		bool preferSingleVideo = false,
+		bool forcePlaylist = false) {
+
 		string? ytDlpPath = ToolchainService.Instance.GetEffectiveYtDlpPath();
 		if (ytDlpPath.IsBlank()) {
 			throw new InvalidOperationException("尚未安装 yt-dlp，请先点击顶栏「获取 yt-dlp」按钮。");
 		}
 
 		AppSettingsModel settings = AppSettingsService.Instance.Model;
-		IReadOnlyList<string> args = YtDlpArgumentBuilder.BuildParseArgs(url, settings);
+		IReadOnlyList<string> args = YtDlpArgumentBuilder.BuildParseArgs(url, settings, preferSingleVideo, forcePlaylist);
 		ProcessRunResult result = await RunProcessAsync(ytDlpPath, args, onStdOutLine: null, onStdErrLine: null, cancellationToken);
 
 		if (result.ExitCode != 0 || result.StandardOutput.IsBlank()) {

@@ -23,16 +23,16 @@
 					<TextBlock Text="表面层级" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
 					<UniformGrid Columns="4" ColumnSpacing="8">
 						<Border Height="54" CornerRadius="8" Background="{DynamicResource AppWindowBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1">
-							<TextBlock Text="Window" FontSize="11.5" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<TextBlock Text="Window" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
 						</Border>
 						<Border Height="54" CornerRadius="8" Background="{DynamicResource AppHeaderBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1">
-							<TextBlock Text="Header" FontSize="11.5" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<TextBlock Text="Header" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
 						</Border>
 						<Border Height="54" CornerRadius="8" Background="{DynamicResource AppCardBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1" BoxShadow="{DynamicResource AppCardShadow}">
-							<TextBlock Text="Card" FontSize="11.5" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<TextBlock Text="Card" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
 						</Border>
 						<Border Height="54" CornerRadius="8" Background="{DynamicResource AppSubtleBgBrush}" BorderBrush="{DynamicResource AppBorderStrongBrush}" BorderThickness="1">
-							<TextBlock Text="Subtle" FontSize="11.5" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+							<TextBlock Text="Subtle" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
 						</Border>
 					</UniformGrid>
 				</StackPanel>
@@ -43,9 +43,9 @@
 					<Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
 						<Border Grid.Column="0" CornerRadius="8" Padding="12,8" Background="{DynamicResource AppCardBgBrush}" BorderBrush="{DynamicResource AppBorderBrush}" BorderThickness="1">
 							<StackPanel Spacing="2">
-								<TextBlock Text="Primary 主标题文字" FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimaryBrush}" />
-								<TextBlock Text="Secondary 次要说明文字" FontSize="11.5" Foreground="{DynamicResource AppTextSecondaryBrush}" />
-								<TextBlock Text="Muted 辅助/时间文字" FontSize="11" Foreground="{DynamicResource AppTextMutedBrush}" />
+								<TextBlock Text="Primary 主标题文字" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimaryBrush}" />
+								<TextBlock Text="Secondary 次要说明文字" FontSize="12" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+								<TextBlock Text="Muted 辅助/时间文字" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
 							</StackPanel>
 						</Border>
 						<Border Grid.Column="1" Width="96" CornerRadius="8" Padding="10,8" Background="{DynamicResource AppAccentBrush}">
@@ -62,19 +62,19 @@
 					<TextBlock Text="语义状态色（背景 / 前景配对）" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
 					<UniformGrid Columns="5" ColumnSpacing="8">
 						<Border Height="40" CornerRadius="8" Background="{DynamicResource AppSuccessBgBrush}">
-							<TextBlock Text="Success" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppSuccessFgBrush}" />
+							<TextBlock Text="Success" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppSuccessFgBrush}" />
 						</Border>
 						<Border Height="40" CornerRadius="8" Background="{DynamicResource AppInfoBgBrush}">
-							<TextBlock Text="Info" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppInfoFgBrush}" />
+							<TextBlock Text="Info" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppInfoFgBrush}" />
 						</Border>
 						<Border Height="40" CornerRadius="8" Background="{DynamicResource AppWarningBgBrush}">
-							<TextBlock Text="Warning" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppWarningFgBrush}" />
+							<TextBlock Text="Warning" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppWarningFgBrush}" />
 						</Border>
 						<Border Height="40" CornerRadius="8" Background="{DynamicResource AppDangerBgBrush}">
-							<TextBlock Text="Danger" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppDangerFgBrush}" />
+							<TextBlock Text="Danger" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppDangerFgBrush}" />
 						</Border>
 						<Border Height="40" CornerRadius="8" Background="{DynamicResource AppNeutralBgBrush}">
-							<TextBlock Text="Neutral" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppNeutralFgBrush}" />
+							<TextBlock Text="Neutral" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource AppNeutralFgBrush}" />
 						</Border>
 					</UniformGrid>
 				</StackPanel>
@@ -104,6 +104,9 @@
 			<SolidColorBrush x:Key="AppWarningFgBrush" Color="#92400E" />
 			<SolidColorBrush x:Key="AppDangerBgBrush" Color="#FEE2E2" />
 			<SolidColorBrush x:Key="AppDangerFgBrush" Color="#991B1B" />
+			<SolidColorBrush x:Key="AppDangerSolidBrush" Color="#DC2626" />
+			<SolidColorBrush x:Key="AppDangerSolidHoverBrush" Color="#EF4444" />
+			<SolidColorBrush x:Key="AppDangerSolidPressedBrush" Color="#B91C1C" />
 			<SolidColorBrush x:Key="AppInfoBgBrush" Color="#DBEAFE" />
 			<SolidColorBrush x:Key="AppInfoFgBrush" Color="#1E40AF" />
 			<SolidColorBrush x:Key="AppNeutralBgBrush" Color="#E2E8F0" />
@@ -139,6 +142,9 @@
 			<SolidColorBrush x:Key="AppWarningFgBrush" Color="#FCD34D" />
 			<SolidColorBrush x:Key="AppDangerBgBrush" Color="#450A0A" />
 			<SolidColorBrush x:Key="AppDangerFgBrush" Color="#FCA5A5" />
+			<SolidColorBrush x:Key="AppDangerSolidBrush" Color="#DC2626" />
+			<SolidColorBrush x:Key="AppDangerSolidHoverBrush" Color="#EF4444" />
+			<SolidColorBrush x:Key="AppDangerSolidPressedBrush" Color="#B91C1C" />
 			<SolidColorBrush x:Key="AppInfoBgBrush" Color="#172554" />
 			<SolidColorBrush x:Key="AppInfoFgBrush" Color="#93C5FD" />
 			<SolidColorBrush x:Key="AppNeutralBgBrush" Color="#273242" />

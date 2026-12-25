@@ -16,12 +16,16 @@
 
 	<Grid RowDefinitions="Auto,*,Auto" Margin="20" RowSpacing="12">
 		<StackPanel Grid.Row="0" Spacing="3">
-			<TextBlock Text="{Binding TaskTitle}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+			<Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+				<TextBlock Grid.Column="0" Text="{Binding TaskTitle}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+				<TextBlock Grid.Column="1" Text="{Binding StatusText}" FontSize="12" Foreground="{DynamicResource AppTextSecondaryBrush}" VerticalAlignment="Center" />
+			</Grid>
 			<TextBlock Text="{Binding TaskUrl}" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" TextTrimming="CharacterEllipsis" />
 		</StackPanel>
 
 		<Border Grid.Row="1" Classes="SubtlePanel" Padding="4">
 			<TextBox
+				x:Name="LogTextBox"
 				Text="{Binding LogContent}"
 				IsReadOnly="True"
 				AcceptsReturn="True"
@@ -32,10 +36,17 @@
 				BorderThickness="0" />
 		</Border>
 
-		<Grid Grid.Row="2" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="10">
+		<Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,*,Auto,Auto" ColumnSpacing="10">
 			<Button Grid.Column="0" Classes="SoftAction" Command="{Binding RefreshCommand}" Content="刷新" />
-			<Button Grid.Column="2" Classes="SoftAction" Command="{Binding CopyCommand}" Content="{Binding CopyButtonText}" />
-			<Button Grid.Column="3" Classes="AccentPrimary" Command="{Binding CloseCommand}" Content="关闭" />
+			<CheckBox
+				Grid.Column="1"
+				IsChecked="{Binding AutoScrollToEnd}"
+				FontSize="14"
+				Content="自动滚动到底部"
+				VerticalAlignment="Center"
+				Margin="4,0,0,0" />
+			<Button Grid.Column="3" Classes="SoftAction" Command="{Binding CopyCommand}" Content="{Binding CopyButtonText}" />
+			<Button Grid.Column="4" Classes="AccentPrimary" Command="{Binding CloseCommand}" Content="关闭" />
 		</Grid>
 	</Grid>
 </Window>

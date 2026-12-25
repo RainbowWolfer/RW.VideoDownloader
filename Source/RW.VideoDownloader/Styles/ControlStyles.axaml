@@ -25,17 +25,17 @@
 									<TextBlock Text="AccentPrimary" VerticalAlignment="Center" />
 								</StackPanel>
 							</Button>
-							<Button Classes="AccentPrimary" IsEnabled="False" Content="禁用态" />
+							<Button Classes="DangerPrimary" Content="DangerPrimary" />
 							<Button Classes="SoftAction" Content="SoftAction" />
 							<Button Classes="CompactAction">
 								<StackPanel Orientation="Horizontal" Spacing="4">
-									<ic:FluentIcon Icon="FolderOpen" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+									<ic:FluentIcon Icon="FolderOpen" IconSize="Size16" FontSize="12" VerticalAlignment="Center" />
 									<TextBlock Text="CompactAction" VerticalAlignment="Center" />
 								</StackPanel>
 							</Button>
 							<Button Classes="DangerCompact">
 								<StackPanel Orientation="Horizontal" Spacing="4">
-									<ic:FluentIcon Icon="Stop" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+									<ic:FluentIcon Icon="Stop" IconSize="Size16" FontSize="12" VerticalAlignment="Center" />
 									<TextBlock Text="DangerCompact" VerticalAlignment="Center" />
 								</StackPanel>
 							</Button>
@@ -83,6 +83,7 @@
 		<Setter Property="CornerRadius" Value="8" />
 		<Setter Property="MinHeight" Value="34" />
 		<Setter Property="Padding" Value="14,6" />
+		<Setter Property="FontSize" Value="14" />
 		<Setter Property="FontWeight" Value="SemiBold" />
 		<Setter Property="Cursor" Value="Hand" />
 	</Style>
@@ -105,6 +106,29 @@
 		<Setter Property="Opacity" Value="0.48" />
 	</Style>
 
+	<Style Selector="Button.DangerPrimary">
+		<Setter Property="Background" Value="{DynamicResource AppDangerSolidBrush}" />
+		<Setter Property="Foreground" Value="#FFFFFF" />
+		<Setter Property="BorderThickness" Value="0" />
+		<Setter Property="CornerRadius" Value="8" />
+		<Setter Property="MinHeight" Value="34" />
+		<Setter Property="Padding" Value="14,6" />
+		<Setter Property="FontSize" Value="14" />
+		<Setter Property="FontWeight" Value="SemiBold" />
+		<Setter Property="Cursor" Value="Hand" />
+	</Style>
+	<Style Selector="Button.DangerPrimary:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppDangerSolidHoverBrush}" />
+		<Setter Property="Foreground" Value="#FFFFFF" />
+	</Style>
+	<Style Selector="Button.DangerPrimary:pressed /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppDangerSolidPressedBrush}" />
+		<Setter Property="Foreground" Value="#FFFFFF" />
+	</Style>
+	<Style Selector="Button.DangerPrimary:disabled /template/ ContentPresenter">
+		<Setter Property="Opacity" Value="0.48" />
+	</Style>
+
 	<Style Selector="Button.SoftAction">
 		<Setter Property="Background" Value="{DynamicResource AppSubtleBgBrush}" />
 		<Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}" />
@@ -113,6 +137,7 @@
 		<Setter Property="CornerRadius" Value="8" />
 		<Setter Property="MinHeight" Value="34" />
 		<Setter Property="Padding" Value="11,5" />
+		<Setter Property="FontSize" Value="14" />
 		<Setter Property="Cursor" Value="Hand" />
 	</Style>
 	<Style Selector="Button.SoftAction:pointerover /template/ ContentPresenter">
@@ -151,6 +176,23 @@
 		<Setter Property="Foreground" Value="{DynamicResource AppDangerFgBrush}" />
 	</Style>
 
+	<Style Selector="Button.IconClearButton">
+		<Setter Property="Background" Value="Transparent" />
+		<Setter Property="Foreground" Value="{DynamicResource AppTextMutedBrush}" />
+		<Setter Property="BorderThickness" Value="0" />
+		<Setter Property="CornerRadius" Value="6" />
+		<Setter Property="Width" Value="26" />
+		<Setter Property="Height" Value="26" />
+		<Setter Property="MinHeight" Value="26" />
+		<Setter Property="Padding" Value="0" />
+		<Setter Property="Margin" Value="0,0,5,0" />
+		<Setter Property="Cursor" Value="Hand" />
+	</Style>
+	<Style Selector="Button.IconClearButton:pointerover /template/ ContentPresenter">
+		<Setter Property="Background" Value="{DynamicResource AppSubtleBgBrush}" />
+		<Setter Property="Foreground" Value="{DynamicResource AppTextPrimaryBrush}" />
+	</Style>
+
 	<Style Selector="Button.FilterTab">
 		<Setter Property="Background" Value="Transparent" />
 		<Setter Property="Foreground" Value="{DynamicResource AppTextSecondaryBrush}" />
@@ -158,7 +200,7 @@
 		<Setter Property="CornerRadius" Value="8" />
 		<Setter Property="MinHeight" Value="30" />
 		<Setter Property="Padding" Value="12,4" />
-		<Setter Property="FontSize" Value="12.5" />
+		<Setter Property="FontSize" Value="12" />
 		<Setter Property="Cursor" Value="Hand" />
 	</Style>
 	<Style Selector="Button.FilterTab:pointerover /template/ ContentPresenter">
@@ -177,12 +219,14 @@
 
 	<Style Selector="TextBox.CleanInput">
 		<Setter Property="MinHeight" Value="36" />
+		<Setter Property="FontSize" Value="14" />
 		<Setter Property="CornerRadius" Value="8" />
 		<Setter Property="VerticalContentAlignment" Value="Center" />
 	</Style>
 
 	<Style Selector="ComboBox.CleanCombo">
 		<Setter Property="MinHeight" Value="34" />
+		<Setter Property="FontSize" Value="14" />
 		<Setter Property="CornerRadius" Value="8" />
 	</Style>
 

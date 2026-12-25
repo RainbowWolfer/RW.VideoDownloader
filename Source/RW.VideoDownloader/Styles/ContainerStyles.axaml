@@ -15,7 +15,7 @@
 			<StackPanel Spacing="14">
 				<Border Classes="Card">
 					<StackPanel Spacing="10">
-						<TextBlock Text="Border.Card（圆角 12 + BoxShadow 硬件阴影）" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimaryBrush}" />
+						<TextBlock Text="Border.Card（圆角 12 + BoxShadow 硬件阴影）" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimaryBrush}" />
 						<Border Classes="SubtlePanel">
 							<TextBlock Text="Border.SubtlePanel（嵌套在卡片内的浅底次级面板）" FontSize="12" Foreground="{DynamicResource AppTextSecondaryBrush}" />
 						</Border>
@@ -24,7 +24,7 @@
 
 				<Border Classes="QueueCard">
 					<StackPanel Spacing="4">
-						<TextBlock Text="Border.QueueCard（队列项卡片，悬停时边框加深）" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimaryBrush}" />
+						<TextBlock Text="Border.QueueCard（队列项卡片，悬停时边框加深）" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AppTextPrimaryBrush}" />
 						<TextBlock Text="64.2% · 64.2 MB / 100 MB · 8.8 MB/s · 剩余 00:04" FontSize="12" Foreground="{DynamicResource AppTextMutedBrush}" />
 					</StackPanel>
 				</Border>

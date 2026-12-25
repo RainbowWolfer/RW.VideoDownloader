@@ -24,6 +24,13 @@ public static class DesignData {
 		public Task<PlaylistSelectionResult?> ShowPlaylistDialogAsync(MediaParseResult playlist) => Task.FromResult<PlaylistSelectionResult?>(null);
 		public Task<bool> ShowSettingsDialogAsync() => Task.FromResult(false);
 		public Task ShowTaskLogDialogAsync(DownloadTaskItem task) => Task.CompletedTask;
+		public Task<ConfirmDialogChoice> ShowConfirmDialogAsync(
+			string title,
+			string message,
+			string primaryText,
+			string cancelText = "取消",
+			string? secondaryText = null,
+			bool isPrimaryDanger = false) => Task.FromResult(ConfirmDialogChoice.Canceled);
 	}
 
 	private static readonly DesignInteractionService StubService = new();
@@ -42,6 +49,8 @@ public static class DesignData {
 	public static PlaylistSelectDialogViewModel PlaylistSelectDialog { get; } = CreatePlaylistSelectDialog();
 
 	public static TaskLogDialogViewModel TaskLogDialog { get; } = CreateTaskLogDialog();
+
+	public static ConfirmDialogViewModel ConfirmDialog { get; } = CreateConfirmDialog();
 
 	private static MainWindowViewModel CreateMainWindow() {
 		DownloadQueueService queue = DownloadQueueService.Instance;
@@ -92,9 +101,11 @@ public static class DesignData {
 			YtDlpVersionText = "yt-dlp 2026.12.12",
 			FfmpegAvailable = true,
 			FfmpegVersionText = "ffmpeg N-130332",
+			IsProxyEnabled = true,
 			ProxyBadgeText = "系统代理",
-			UrlInput = "https://www.bilibili.com/video/BV1GJ411x7h7",
+			UrlInput = "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PLdemo123",
 			SaveDirectory = @"C:\Users\Demo\Downloads",
+			CanExpandAssociatedPlaylist = true,
 			ParsedMedia = new MediaParseResult {
 				IsPlaylist = false,
 				Id = "BV1GJ411x7h7",
@@ -137,4 +148,13 @@ public static class DesignData {
 		task.AppendLog("[RW_PP]|started|Merger");
 		return new TaskLogDialogViewModel(task, null, StubService);
 	}
+
+	private static ConfirmDialogViewModel CreateConfirmDialog() => new(
+		dialogWindow: null,
+		title: "清理残留临时分片",
+		message: "检测到该未完成任务在磁盘上留有 2 个临时文件（共 48.6 MB）。是否一并删除这些残留文件？",
+		primaryButtonText: "删除分片并移除",
+		cancelButtonText: "取消",
+		secondaryButtonText: "仅移除记录",
+		isPrimaryDanger: true);
 }

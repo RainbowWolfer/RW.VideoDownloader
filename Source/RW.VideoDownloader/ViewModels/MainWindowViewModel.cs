@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -40,6 +42,7 @@ public sealed partial class MainWindowViewModel : ObservableObject {
 	private CancellationTokenSource? thumbnailCts;
 	private CancellationTokenSource? toastCts;
 	private CancellationTokenSource? toolCts;
+	private string parsedSourceUrl = string.Empty;
 
 	public IReadOnlyList<QualityPresetOption> QualityPresets { get; } = QualityPresetOption.All;
 	public ObservableCollection<DownloadTaskItem> FilteredTasks { get; } = [];
@@ -71,6 +74,7 @@ public sealed partial class MainWindowViewModel : ObservableObject {
 	[ObservableProperty] private string parseErrorMessage = string.Empty;
 	[ObservableProperty] private MediaParseResult? parsedMedia;
 	[ObservableProperty] private Bitmap? parsedThumbnail;
+	[ObservableProperty] private bool canExpandAssociatedPlaylist;
 	[ObservableProperty] private QualityPresetOption selectedQualityPreset;
 	[ObservableProperty] private MediaFormatItem? selectedCustomFormat;
 	[ObservableProperty] private string saveDirectory;
@@ -121,8 +125,12 @@ public sealed partial class MainWindowViewModel : ObservableObject {
 		AppSettingsModel settings = AppSettingsService.Instance.Model;
 		saveDirectory = settings.DefaultSaveDirectory;
 		selectedQualityPreset = QualityPresets.FirstOrDefault(p => p.Kind == settings.DefaultQualityPreset) ?? QualityPresets[0];
-		isDarkTheme = settings.ThemeMode == ThemeMode.Dark;
+		isDarkTheme = ResolveIsDarkTheme(settings);
 		SyncProxyIndicator(settings);
+
+		if (Application.Current is { } currentApp) {
+			currentApp.ActualThemeVariantChanged += OnActualThemeVariantChanged;
+		}
 
 		DownloadQueueService.Instance.Tasks.CollectionChanged += OnQueueCollectionChanged;
 		DownloadQueueService.Instance.QueueStateChanged += OnQueueStateChanged;
@@ -137,6 +145,22 @@ public sealed partial class MainWindowViewModel : ObservableObject {
 		if (!YtDlpAvailable) {
 			ShowToast("未检测到 yt-dlp，请点击顶栏「获取」按钮自动安装");
 		}
+	}
+
+	public async Task<bool> ConfirmCloseWhenActiveAsync() {
+		int active = DownloadQueueService.Instance.ActiveTaskCount;
+		if (active <= 0) {
+			return true;
+		}
+
+		ConfirmDialogChoice choice = await interactionService.ShowConfirmDialogAsync(
+			title: "正在下载中",
+			message: $"当前仍有 {active} 个任务正在下载或合成，退出将中止下载进程（下次启动可点击「重试」断点续传）。确定退出吗？",
+			primaryText: "退出并中止",
+			cancelText: "继续下载",
+			isPrimaryDanger: true);
+
+		return choice == ConfirmDialogChoice.Primary;
 	}
 
 	// 源生成器为每个 [ObservableProperty] 自动生成 partial void OnXxxChanged(T value) 钩子，
@@ -164,6 +188,10 @@ public sealed partial class MainWindowViewModel : ObservableObject {
 
 	partial void OnActiveFilterChanged(QueueFilterMode value) => RebuildCountsAndFilter();
 
+	private void OnActualThemeVariantChanged(object? sender, EventArgs e) {
+		IsDarkTheme = ResolveIsDarkTheme(AppSettingsService.Instance.Model);
+	}
+
 	private void OnQueueCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e) => RebuildCountsAndFilter();
 
 	private void OnQueueStateChanged(object? sender, EventArgs e) => RebuildCountsAndFilter();
@@ -175,11 +203,18 @@ public sealed partial class MainWindowViewModel : ObservableObject {
 	private void OnSettingsChanged(object? sender, EventArgs e) {
 		AppSettingsModel settings = AppSettingsService.Instance.Model;
 		SyncProxyIndicator(settings);
-		IsDarkTheme = settings.ThemeMode == ThemeMode.Dark;
+		IsDarkTheme = ResolveIsDarkTheme(settings);
 		if (SaveDirectory.IsBlank()) {
 			SaveDirectory = settings.DefaultSaveDirectory;
 		}
 		_ = RefreshToolchainStatusAsync();
+	}
+
+	private static bool ResolveIsDarkTheme(AppSettingsModel settings) {
+		if (Application.Current is { } app) {
+			return app.ActualThemeVariant == ThemeVariant.Dark;
+		}
+		return settings.ThemeMode == ThemeMode.Dark;
 	}
 
 	private void SyncProxyIndicator(AppSettingsModel settings) {
@@ -222,10 +257,28 @@ public sealed partial class MainWindowViewModel : ObservableObject {
 			_ => all.ToList()
 		};
 
-		FilteredTasks.Clear();
-		foreach (DownloadTaskItem item in filtered) {
-			FilteredTasks.Add(item);
+		// 原地差异同步：进度或状态变更但过滤项未增减时零 CollectionChanged 触发，避免虚拟化容器重建与缩略图闪烁
+		HashSet<DownloadTaskItem> targetSet = new(filtered);
+		for (int i = FilteredTasks.Count - 1; i >= 0; i--) {
+			if (!targetSet.Contains(FilteredTasks[i])) {
+				FilteredTasks.RemoveAt(i);
+			}
 		}
+
+		for (int i = 0; i < filtered.Count; i++) {
+			DownloadTaskItem desired = filtered[i];
+			if (i >= FilteredTasks.Count) {
+				FilteredTasks.Add(desired);
+			} else if (!ReferenceEquals(FilteredTasks[i], desired)) {
+				int existingIdx = FilteredTasks.IndexOf(desired);
+				if (existingIdx > i) {
+					FilteredTasks.Move(existingIdx, i);
+				} else {
+					FilteredTasks.Insert(i, desired);
+				}
+			}
+		}
+
 		IsFilteredQueueEmpty = FilteredTasks.Count == 0;
 	}
 
@@ -318,12 +371,29 @@ public sealed partial class MainWindowViewModel : ObservableObject {
 	}
 
 	[RelayCommand]
-	private async Task PasteUrlAsync() {
+	private void ClearUrlInput() {
+		UrlInput = string.Empty;
+		ParseErrorMessage = string.Empty;
+	}
+
+	[RelayCommand]
+	private async Task PasteAndParseAsync() {
 		string? text = await interactionService.GetClipboardTextAsync();
-		if (text.IsNotBlank()) {
-			UrlInput = text.Trim();
-		} else {
+		if (text.IsBlank()) {
 			ShowToast("剪贴板中没有文本");
+			return;
+		}
+
+		string trimmed = text.Trim();
+		UrlInput = trimmed;
+		ParseErrorMessage = string.Empty;
+
+		if (!IsParsing
+			&& YtDlpAvailable
+			&& Uri.TryCreate(trimmed, UriKind.Absolute, out Uri? uri)
+			&& (uri.Scheme == "http" || uri.Scheme == "https")) {
+			bool isMixed = YtDlpArgumentBuilder.IsMixedVideoAndPlaylistUrl(trimmed);
+			await ParseUrlCoreAsync(trimmed, preferSingleVideo: isMixed, forcePlaylist: false);
 		}
 	}
 
@@ -349,14 +419,41 @@ public sealed partial class MainWindowViewModel : ObservableObject {
 			return;
 		}
 
+		bool isMixed = YtDlpArgumentBuilder.IsMixedVideoAndPlaylistUrl(url);
+		await ParseUrlCoreAsync(url, preferSingleVideo: isMixed, forcePlaylist: false);
+	}
+
+	[RelayCommand]
+	private async Task ParseAsPlaylistAsync() {
+		if (IsParsing) {
+			return;
+		}
+
+		string targetUrl = parsedSourceUrl.IsNotBlank() ? parsedSourceUrl : UrlInput.TrimmedSafeString();
+		if (targetUrl.IsBlank() || !YtDlpAvailable) {
+			return;
+		}
+
+		await ParseUrlCoreAsync(targetUrl, preferSingleVideo: false, forcePlaylist: true);
+	}
+
+	private async Task ParseUrlCoreAsync(string url, bool preferSingleVideo, bool forcePlaylist) {
 		CancelParseInternal();
 		parseCts = new CancellationTokenSource();
 		IsParsing = true;
 		ParseErrorMessage = string.Empty;
 
 		try {
-			MediaParseResult result = await YtDlpClient.Instance.ParseAsync(url, parseCts.Token);
+			MediaParseResult result = await YtDlpClient.Instance.ParseAsync(
+				url,
+				parseCts.Token,
+				preferSingleVideo: preferSingleVideo,
+				forcePlaylist: forcePlaylist);
+
+			parsedSourceUrl = url;
 			ParsedMedia = result;
+			CanExpandAssociatedPlaylist = !result.IsPlaylist && YtDlpArgumentBuilder.IsMixedVideoAndPlaylistUrl(url);
+
 			AvailableFormats.Clear();
 			foreach (MediaFormatItem format in result.Formats) {
 				AvailableFormats.Add(format);
@@ -389,6 +486,8 @@ public sealed partial class MainWindowViewModel : ObservableObject {
 
 	[RelayCommand]
 	private void ClearParsedMedia() {
+		parsedSourceUrl = string.Empty;
+		CanExpandAssociatedPlaylist = false;
 		ParsedMedia = null;
 		ParsedThumbnail = null;
 		AvailableFormats.Clear();
@@ -412,7 +511,12 @@ public sealed partial class MainWindowViewModel : ObservableObject {
 			: settings.FileNameTemplate;
 
 		List<DownloadTaskItem> tasks = [];
+		int skippedActive = 0;
 		foreach (PlaylistEntryItem entry in selection.Entries) {
+			if (DownloadQueueService.Instance.HasActiveUrl(entry.Url)) {
+				skippedActive++;
+				continue;
+			}
 			tasks.Add(new DownloadTaskItem {
 				Url = entry.Url,
 				Title = entry.Title,
@@ -424,13 +528,27 @@ public sealed partial class MainWindowViewModel : ObservableObject {
 			});
 		}
 
+		if (tasks.Count == 0) {
+			ShowToast("所选剧集均已在活跃下载队列中");
+			return;
+		}
+
 		DownloadQueueService.Instance.EnqueueRange(tasks);
-		ShowToast($"已将 {tasks.Count} 个播放列表任务加入下载队列");
+		ShowToast(skippedActive > 0
+			? $"已将 {tasks.Count} 个任务加入队列（跳过 {skippedActive} 个已在下载中的剧集）"
+			: $"已将 {tasks.Count} 个播放列表任务加入下载队列");
 	}
 
 	[RelayCommand]
 	private void EnqueueSingleVideo() {
 		if (ParsedMedia is not { IsPlaylist: false } media) {
+			return;
+		}
+
+		if (DownloadQueueService.Instance.HasActiveUrl(media.OriginalUrl)
+			|| DownloadQueueService.Instance.HasActiveUrl(parsedSourceUrl)
+			|| DownloadQueueService.Instance.HasActiveUrl(UrlInput)) {
+			ShowToast("该视频已在活跃下载队列中，无需重复添加");
 			return;
 		}
 
@@ -490,9 +608,42 @@ public sealed partial class MainWindowViewModel : ObservableObject {
 	}
 
 	[RelayCommand]
-	private void RemoveTask(DownloadTaskItem? task) {
+	private async Task RemoveTaskAsync(DownloadTaskItem? task) {
+		if (task is null) {
+			return;
+		}
+
+		IReadOnlyList<FileInfo> residuals = task.FindResidualTempFiles();
+		if (residuals.Count == 0) {
+			DownloadQueueService.Instance.RemoveTask(task, deleteResidualTempFiles: false);
+			return;
+		}
+
+		long totalBytes = 0;
+		foreach (FileInfo file in residuals) {
+			totalBytes += file.Length;
+		}
+
+		ConfirmDialogChoice choice = await interactionService.ShowConfirmDialogAsync(
+			title: "清理残留临时分片",
+			message: $"检测到该未完成任务在磁盘上留有 {residuals.Count} 个临时文件（共 {totalBytes.FileSizeToString()}）。是否一并删除这些残留文件？",
+			primaryText: "删除分片并移除",
+			cancelText: "取消",
+			secondaryText: "仅移除记录",
+			isPrimaryDanger: true);
+
+		if (choice == ConfirmDialogChoice.Primary) {
+			DownloadQueueService.Instance.RemoveTask(task, deleteResidualTempFiles: true);
+			ShowToast("已移除记录并清理残留临时文件");
+		} else if (choice == ConfirmDialogChoice.Secondary) {
+			DownloadQueueService.Instance.RemoveTask(task, deleteResidualTempFiles: false);
+		}
+	}
+
+	[RelayCommand]
+	private void PlayTaskFile(DownloadTaskItem? task) {
 		if (task is not null) {
-			DownloadQueueService.Instance.RemoveTask(task);
+			PlatformShellService.OpenFileWithDefaultApp(task.OutputFilePath, task.SaveDirectory);
 		}
 	}
 
@@ -540,8 +691,9 @@ public sealed partial class MainWindowViewModel : ObservableObject {
 
 	[RelayCommand]
 	private void ToggleTheme() {
+		bool currentlyDark = ResolveIsDarkTheme(AppSettingsService.Instance.Model);
+		ThemeMode next = currentlyDark ? ThemeMode.Light : ThemeMode.Dark;
 		AppSettingsModel draft = AppSettingsService.Instance.Model.Clone();
-		ThemeMode next = IsDarkTheme ? ThemeMode.Light : ThemeMode.Dark;
 		draft.ThemeMode = next;
 		AppSettingsService.Instance.UpdateAndSave(draft);
 		App.ApplyThemeMode(next);

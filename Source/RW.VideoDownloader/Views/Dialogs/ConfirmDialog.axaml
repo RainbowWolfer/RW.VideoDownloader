@@ -1,0 +1,91 @@
+<Window
+	x:Class="RW.VideoDownloader.Views.Dialogs.ConfirmDialog"
+	xmlns="https://github.com/avaloniaui"
+	xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+	xmlns:ic="using:FluentIcons.Avalonia"
+	xmlns:rootVm="using:RW.VideoDownloader.ViewModels"
+	xmlns:vm="using:RW.VideoDownloader.ViewModels.Dialogs"
+	x:DataType="vm:ConfirmDialogViewModel"
+	Design.DataContext="{x:Static rootVm:DesignData.ConfirmDialog}"
+	Title="{Binding Title}"
+	Width="460"
+	SizeToContent="Height"
+	CanResize="False"
+	WindowStartupLocation="CenterOwner"
+	Icon="/Assets/AppIcon.ico">
+
+	<StackPanel Margin="22,20" Spacing="18">
+		<Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+			<Panel Grid.Column="0" VerticalAlignment="Top">
+				<Border
+					Width="38"
+					Height="38"
+					CornerRadius="19"
+					IsVisible="{Binding IsPrimaryDanger}"
+					Background="{DynamicResource AppDangerBgBrush}">
+					<ic:FluentIcon
+						Icon="Warning"
+						IconSize="Size20"
+						HorizontalAlignment="Center"
+						VerticalAlignment="Center"
+						Foreground="{DynamicResource AppDangerFgBrush}" />
+				</Border>
+				<Border
+					Width="38"
+					Height="38"
+					CornerRadius="19"
+					IsVisible="{Binding !IsPrimaryDanger}"
+					Background="{DynamicResource AppWarningBgBrush}">
+					<ic:FluentIcon
+						Icon="Info"
+						IconSize="Size20"
+						HorizontalAlignment="Center"
+						VerticalAlignment="Center"
+						Foreground="{DynamicResource AppWarningFgBrush}" />
+				</Border>
+			</Panel>
+
+			<StackPanel Grid.Column="1" Spacing="6">
+				<TextBlock
+					Text="{Binding Title}"
+					FontSize="16"
+					FontWeight="SemiBold"
+					TextWrapping="Wrap" />
+				<TextBlock
+					Text="{Binding Message}"
+					FontSize="14"
+					Foreground="{DynamicResource AppTextSecondaryBrush}"
+					TextWrapping="Wrap" />
+			</StackPanel>
+		</Grid>
+
+		<Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="8">
+			<Button
+				Grid.Column="1"
+				Classes="SoftAction"
+				IsCancel="True"
+				Command="{Binding CancelCommand}"
+				Content="{Binding CancelButtonText}" />
+			<Button
+				Grid.Column="2"
+				Classes="SoftAction"
+				IsVisible="{Binding HasSecondaryButton}"
+				Command="{Binding SelectSecondaryCommand}"
+				Content="{Binding SecondaryButtonText}" />
+			<Button
+				Grid.Column="3"
+				Classes="AccentPrimary"
+				IsDefault="True"
+				IsVisible="{Binding !IsPrimaryDanger}"
+				Command="{Binding SelectPrimaryCommand}"
+				Content="{Binding PrimaryButtonText}" />
+			<Button
+				Grid.Column="3"
+				Classes="DangerPrimary"
+				IsDefault="True"
+				IsVisible="{Binding IsPrimaryDanger}"
+				Command="{Binding SelectPrimaryCommand}"
+				Content="{Binding PrimaryButtonText}" />
+		</Grid>
+	</StackPanel>
+</Window>

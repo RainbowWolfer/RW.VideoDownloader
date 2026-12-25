@@ -1,6 +1,8 @@
 using RW.VideoDownloader.Core.Models;
 using RW.VideoDownloader.Core.Services;
+using System;
 using System.Collections.Generic;
+using System.IO;
 using Xunit;
 
 namespace RW.VideoDownloader.Tests;
@@ -27,6 +29,31 @@ public class YtDlpArgumentBuilderTests {
 		Assert.Contains("firefox:default-release", args);
 		Assert.Equal("--", args[^2]);
 		Assert.Equal("https://www.youtube.com/watch?v=dQw4w9WgXcQ", args[^1]);
+	}
+
+	[Fact]
+	public void IsMixedVideoAndPlaylistUrl_DistinguishesMixedFromPurePlaylistAndSingleVideo() {
+		Assert.True(YtDlpArgumentBuilder.IsMixedVideoAndPlaylistUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL12345"));
+		Assert.True(YtDlpArgumentBuilder.IsMixedVideoAndPlaylistUrl("https://youtu.be/dQw4w9WgXcQ?list=RDdQw4w9WgXcQ"));
+		Assert.True(YtDlpArgumentBuilder.IsMixedVideoAndPlaylistUrl("https://www.youtube.com/shorts/abc123XYZ?list=PL999"));
+
+		Assert.False(YtDlpArgumentBuilder.IsMixedVideoAndPlaylistUrl("https://www.youtube.com/playlist?list=PL12345"));
+		Assert.False(YtDlpArgumentBuilder.IsMixedVideoAndPlaylistUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
+		Assert.False(YtDlpArgumentBuilder.IsMixedVideoAndPlaylistUrl(string.Empty));
+	}
+
+	[Fact]
+	public void BuildParseArgs_PreferSingleVideoAndForcePlaylist_EmitsExpectedFlags() {
+		AppSettingsModel settings = new();
+		const string mixedUrl = "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL12345";
+
+		IReadOnlyList<string> singleFirstArgs = YtDlpArgumentBuilder.BuildParseArgs(mixedUrl, settings, preferSingleVideo: true);
+		Assert.Contains("--no-playlist", singleFirstArgs);
+		Assert.DoesNotContain("--yes-playlist", singleFirstArgs);
+
+		IReadOnlyList<string> expandPlaylistArgs = YtDlpArgumentBuilder.BuildParseArgs(mixedUrl, settings, forcePlaylist: true);
+		Assert.Contains("--yes-playlist", expandPlaylistArgs);
+		Assert.DoesNotContain("--no-playlist", expandPlaylistArgs);
 	}
 
 	[Fact]
@@ -103,5 +130,47 @@ public class YtDlpArgumentBuilderTests {
 		Assert.True(fIndex >= 0);
 		Assert.Equal("137+140", args[fIndex + 1]);
 		Assert.DoesNotContain("--merge-output-format", args);
+	}
+
+	[Fact]
+	public void DownloadTaskItem_FindAndDeleteResidualTempFiles_CleansOnlyIncompleteResiduals() {
+		string tempDir = Path.Combine(Path.GetTempPath(), "RW.VD.ResidualTest." + Guid.NewGuid().ToString("N"));
+		_ = Directory.CreateDirectory(tempDir);
+		try {
+			string videoDest = Path.Combine(tempDir, "Demo [abc123].f137.mp4");
+			string partFile = videoDest + ".part";
+			string ytdlFile = videoDest + ".ytdl";
+			string audioTemp = Path.Combine(tempDir, "Demo [abc123].f140.m4a");
+			string unrelatedFile = Path.Combine(tempDir, "KeepMe.mp4");
+
+			File.WriteAllBytes(partFile, [1, 2, 3, 4]);
+			File.WriteAllBytes(ytdlFile, [5, 6]);
+			File.WriteAllBytes(audioTemp, [7, 8, 9]);
+			File.WriteAllBytes(unrelatedFile, [9, 9, 9]);
+
+			DownloadTaskItem failedTask = new() {
+				Title = "Demo",
+				Url = "https://example.com/watch?v=abc123",
+				SaveDirectory = tempDir,
+				Status = DownloadTaskStatus.Canceled
+			};
+			failedTask.RegisterDestinationPath(videoDest);
+			failedTask.RegisterDestinationPath(audioTemp);
+
+			IReadOnlyList<FileInfo> found = failedTask.FindResidualTempFiles();
+			Assert.Equal(3, found.Count);
+
+			(int deletedCount, long freedBytes) = failedTask.DeleteResidualTempFiles();
+			Assert.Equal(3, deletedCount);
+			Assert.Equal(9L, freedBytes);
+			Assert.False(File.Exists(partFile));
+			Assert.False(File.Exists(ytdlFile));
+			Assert.False(File.Exists(audioTemp));
+			Assert.True(File.Exists(unrelatedFile));
+		} finally {
+			if (Directory.Exists(tempDir)) {
+				Directory.Delete(tempDir, recursive: true);
+			}
+		}
 	}
 }

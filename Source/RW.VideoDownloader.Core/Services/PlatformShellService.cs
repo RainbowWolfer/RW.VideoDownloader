@@ -33,6 +33,30 @@ public static class PlatformShellService {
 		}
 	}
 
+	public static void OpenFileWithDefaultApp(string? filePath, string fallbackFolder) {
+		if (filePath.IsNotBlank() && File.Exists(filePath)) {
+			try {
+				if (OperatingSystem.IsWindows()) {
+					ProcessStartInfo startInfo = new(filePath) { UseShellExecute = true };
+					_ = Process.Start(startInfo);
+					return;
+				}
+
+				ProcessStartInfo unixInfo = OperatingSystem.IsMacOS()
+					? new ProcessStartInfo("open") { UseShellExecute = false }
+					: new ProcessStartInfo("xdg-open") { UseShellExecute = false };
+				unixInfo.ArgumentList.Add(filePath);
+				_ = Process.Start(unixInfo);
+				return;
+			} catch (Exception ex) {
+				Debug.WriteLine(ex);
+				AppLog.Error($"打开媒体文件失败: {filePath}", ex);
+			}
+		}
+
+		RevealFileInExplorer(filePath, fallbackFolder);
+	}
+
 	public static void RevealFileInExplorer(string? filePath, string fallbackFolder) {
 		if (filePath.IsNotBlank() && File.Exists(filePath)) {
 			try {

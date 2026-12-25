@@ -14,6 +14,7 @@
 	xmlns:conv="using:RW.VideoDownloader.Converters"
 	xmlns:ic="using:FluentIcons.Avalonia"
 	xmlns:models="using:RW.VideoDownloader.Core.Models"
+	xmlns:services="using:RW.VideoDownloader.Services"
 	xmlns:vm="using:RW.VideoDownloader.ViewModels"
 	x:DataType="vm:MainWindowViewModel"
 	Design.DataContext="{x:Static vm:DesignData.MainWindow}"
@@ -39,7 +40,7 @@
 				<!-- 品牌 -->
 				<StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
 					<Image Source="avares://RW.VideoDownloader/Assets/AppIcon.png" Width="26" Height="26" />
-					<TextBlock Text="RW.VideoDownloader" FontSize="15.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+					<TextBlock Text="RW.VideoDownloader" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" />
 				</StackPanel>
 
 				<!-- 工具链状态胶囊 -->
@@ -70,13 +71,13 @@
 								Classes="CompactAction"
 								MinHeight="22"
 								Padding="7,1"
-								FontSize="11.5"
+								FontSize="12"
 								IsEnabled="{Binding CanOperateToolchain}"
 								Command="{Binding UpdateOrInstallYtDlpCommand}"
 								ToolTip.Tip="{Binding ToolchainButtonTooltip}">
 								<StackPanel Orientation="Horizontal" Spacing="4">
-									<ic:FluentIcon Icon="ArrowSync" IconSize="Size16" FontSize="13" VerticalAlignment="Center" IsVisible="{Binding YtDlpAvailable}" />
-									<ic:FluentIcon Icon="ArrowDownload" IconSize="Size16" FontSize="13" VerticalAlignment="Center" IsVisible="{Binding !YtDlpAvailable}" />
+									<ic:FluentIcon Icon="ArrowSync" IconSize="Size16" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding YtDlpAvailable}" />
+									<ic:FluentIcon Icon="ArrowDownload" IconSize="Size16" FontSize="12" VerticalAlignment="Center" IsVisible="{Binding !YtDlpAvailable}" />
 									<TextBlock Text="{Binding YtDlpActionText}" VerticalAlignment="Center" />
 								</StackPanel>
 							</Button>
@@ -105,32 +106,36 @@
 								Classes="CompactAction"
 								MinHeight="22"
 								Padding="7,1"
-								FontSize="11.5"
+								FontSize="12"
 								IsVisible="{Binding !FfmpegAvailable}"
 								IsEnabled="{Binding CanOperateToolchain}"
 								Command="{Binding InstallFfmpegCommand}"
 								ToolTip.Tip="自动下载并安装官方 ffmpeg 与 ffprobe">
 								<StackPanel Orientation="Horizontal" Spacing="4">
-									<ic:FluentIcon Icon="ArrowDownload" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+									<ic:FluentIcon Icon="ArrowDownload" IconSize="Size16" FontSize="12" VerticalAlignment="Center" />
 									<TextBlock Text="获取" VerticalAlignment="Center" />
 								</StackPanel>
 							</Button>
 						</StackPanel>
 					</Border>
 
-					<!-- 代理指示 -->
-					<Border Classes="ToolChip" ToolTip.Tip="可在设置中修改代理">
+					<!-- 代理指示（点击直达网络与代理设置） -->
+					<Button
+						Classes="ToolChipButton"
+						Classes.ProxyActive="{Binding IsProxyEnabled}"
+						Command="{Binding OpenSettingsCommand}"
+						ToolTip.Tip="点击配置网络与代理">
 						<StackPanel Orientation="Horizontal" Spacing="5">
-							<ic:FluentIcon Icon="Globe" IconSize="Size16" Foreground="{DynamicResource AppTextMutedBrush}" />
+							<ic:FluentIcon Icon="Globe" IconSize="Size16" />
 							<TextBlock
 								Text="{Binding ProxyBadgeText}"
 								FontSize="12"
+								FontWeight="Medium"
 								MaxWidth="170"
 								TextTrimming="CharacterEllipsis"
-								Foreground="{DynamicResource AppTextSecondaryBrush}"
 								VerticalAlignment="Center" />
 						</StackPanel>
-					</Border>
+					</Button>
 				</WrapPanel>
 
 				<!-- 主题切换 + 设置 -->
@@ -153,7 +158,7 @@
 						Command="{Binding OpenSettingsCommand}">
 						<StackPanel Orientation="Horizontal" Spacing="5">
 							<ic:FluentIcon Icon="Settings" IconSize="Size16" />
-							<TextBlock Text="设置" FontSize="12.5" VerticalAlignment="Center" />
+							<TextBlock Text="设置" FontSize="12" VerticalAlignment="Center" />
 						</StackPanel>
 					</Button>
 				</StackPanel>
@@ -172,7 +177,7 @@
 				<TextBlock
 					Grid.Column="0"
 					Text="{Binding ToolchainStatusMessage}"
-					FontSize="12.5"
+					FontSize="12"
 					Foreground="{DynamicResource AppInfoFgBrush}"
 					VerticalAlignment="Center"
 					TextTrimming="CharacterEllipsis" />
@@ -206,11 +211,25 @@
 							<TextBox.KeyBindings>
 								<KeyBinding Gesture="Enter" Command="{Binding ParseUrlCommand}" />
 							</TextBox.KeyBindings>
+							<!-- Avalonia TextBox 原生支持 InnerRightContent，无需重写模板即可嵌入清空按钮 -->
+							<TextBox.InnerRightContent>
+								<Button
+									Classes="IconClearButton"
+									IsVisible="{Binding UrlInput, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+									Command="{Binding ClearUrlInputCommand}"
+									ToolTip.Tip="清空链接">
+									<ic:FluentIcon Icon="Dismiss" IconSize="Size16" FontSize="12" />
+								</Button>
+							</TextBox.InnerRightContent>
 						</TextBox>
-						<Button Grid.Column="1" Classes="SoftAction" Command="{Binding PasteUrlCommand}">
+						<Button
+							Grid.Column="1"
+							Classes="SoftAction"
+							Command="{Binding PasteAndParseCommand}"
+							ToolTip.Tip="从剪贴板粘贴链接并自动解析">
 							<StackPanel Orientation="Horizontal" Spacing="5">
 								<ic:FluentIcon Icon="ClipboardPaste" IconSize="Size16" />
-								<TextBlock Text="粘贴" VerticalAlignment="Center" />
+								<TextBlock Text="粘贴并解析" VerticalAlignment="Center" />
 							</StackPanel>
 						</Button>
 						<Button
@@ -249,7 +268,7 @@
 							<TextBlock
 								Text="{Binding ParseErrorMessage}"
 								Foreground="{DynamicResource AppDangerFgBrush}"
-								FontSize="12.5"
+								FontSize="12"
 								TextWrapping="Wrap"
 								VerticalAlignment="Center" />
 						</StackPanel>
@@ -290,11 +309,11 @@
 
 							<!-- 元数据与下载选项 -->
 							<StackPanel Grid.Column="1" Spacing="9">
-								<Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+								<Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
 									<StackPanel Grid.Column="0" Spacing="3">
 										<TextBlock
 											Text="{Binding ParsedMedia.Title}"
-											FontSize="14.5"
+											FontSize="14"
 											FontWeight="SemiBold"
 											TextWrapping="Wrap"
 											MaxLines="2"
@@ -308,6 +327,18 @@
 										Grid.Column="1"
 										Classes="CompactAction"
 										VerticalAlignment="Top"
+										IsVisible="{Binding CanExpandAssociatedPlaylist}"
+										Command="{Binding ParseAsPlaylistCommand}"
+										ToolTip.Tip="该链接同时携带播放列表参数，点击展开整张播放列表">
+										<StackPanel Orientation="Horizontal" Spacing="4">
+											<ic:FluentIcon Icon="List" IconSize="Size16" FontSize="12" VerticalAlignment="Center" />
+											<TextBlock Text="解析所属列表" VerticalAlignment="Center" />
+										</StackPanel>
+									</Button>
+									<Button
+										Grid.Column="2"
+										Classes="CompactAction"
+										VerticalAlignment="Top"
 										Command="{Binding ClearParsedMediaCommand}"
 										ToolTip.Tip="收起解析结果">
 										<ic:FluentIcon Icon="Dismiss" IconSize="Size16" />
@@ -315,7 +346,7 @@
 								</Grid>
 
 								<Grid ColumnDefinitions="Auto,190,Auto,*,Auto,Auto" ColumnSpacing="8">
-									<TextBlock Grid.Column="0" Text="画质" FontSize="12.5" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+									<TextBlock Grid.Column="0" Text="画质" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
 									<ComboBox
 										Grid.Column="1"
 										Classes="CleanCombo"
@@ -323,7 +354,7 @@
 										ItemsSource="{Binding QualityPresets}"
 										SelectedItem="{Binding SelectedQualityPreset}" />
 
-									<TextBlock Grid.Column="2" Text="保存到" FontSize="12.5" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" Margin="4,0,0,0" />
+									<TextBlock Grid.Column="2" Text="保存到" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" Margin="4,0,0,0" />
 									<TextBox
 										Grid.Column="3"
 										Classes="CleanInput"
@@ -344,7 +375,7 @@
 									ColumnDefinitions="Auto,*"
 									ColumnSpacing="8"
 									IsVisible="{Binding ShowCustomFormatPicker}">
-									<TextBlock Grid.Column="0" Text="指定流" FontSize="12.5" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+									<TextBlock Grid.Column="0" Text="指定流" FontSize="12" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
 									<ComboBox
 										Grid.Column="1"
 										Classes="CleanCombo"
@@ -387,7 +418,7 @@
 				<!-- 筛选栏与批量操作 -->
 				<Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="10">
 					<StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-						<TextBlock Text="下载队列" FontSize="14.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
+						<TextBlock Text="下载队列" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,10,0" />
 						<Button
 							Classes="FilterTab"
 							Classes.Selected="{Binding IsFilterAll}"
@@ -425,7 +456,7 @@
 							IsEnabled="{Binding HasCompletedTasks}"
 							Command="{Binding ClearCompletedTasksCommand}">
 							<StackPanel Orientation="Horizontal" Spacing="4">
-								<ic:FluentIcon Icon="Delete" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+								<ic:FluentIcon Icon="Delete" IconSize="Size16" FontSize="12" VerticalAlignment="Center" />
 								<TextBlock Text="清理已完成" VerticalAlignment="Center" />
 							</StackPanel>
 						</Button>
@@ -433,7 +464,7 @@
 							Classes="CompactAction"
 							Command="{Binding OpenDefaultDownloadFolderCommand}">
 							<StackPanel Orientation="Horizontal" Spacing="4">
-								<ic:FluentIcon Icon="FolderOpen" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+								<ic:FluentIcon Icon="FolderOpen" IconSize="Size16" FontSize="12" VerticalAlignment="Center" />
 								<TextBlock Text="打开目录" VerticalAlignment="Center" />
 							</StackPanel>
 						</Button>
@@ -464,36 +495,83 @@
 							</Border>
 							<TextBlock
 								Text="当前没有下载任务"
-								FontSize="14.5"
+								FontSize="14"
 								FontWeight="SemiBold"
 								HorizontalAlignment="Center"
 								Foreground="{DynamicResource AppTextSecondaryBrush}" />
 							<TextBlock
-								Text="在上方粘贴视频或播放列表链接，点击「解析」即可添加下载"
-								FontSize="12.5"
+								Text="在上方粘贴视频或播放列表链接，点击「粘贴并解析」即可添加下载"
+								FontSize="12"
 								HorizontalAlignment="Center"
 								Foreground="{DynamicResource AppTextMutedBrush}" />
 						</StackPanel>
 					</Border>
 
-					<!-- 任务列表 -->
-					<ScrollViewer IsVisible="{Binding !IsFilteredQueueEmpty}" HorizontalScrollBarVisibility="Disabled">
-						<ItemsControl ItemsSource="{Binding FilteredTasks}" Margin="0,0,4,0">
-							<ItemsControl.ItemTemplate>
-								<!--
-									【注意】DataTemplate 内部默认 x:DataType 切换为单项 DownloadTaskItem。
-									这里必须再次显式声明 x:DataType，编译期绑定才能校验通过。
-								-->
-								<DataTemplate x:DataType="models:DownloadTaskItem">
-									<Border Classes="QueueCard" Margin="0,0,0,7">
-										<StackPanel Spacing="6">
+					<!--
+						虚拟化任务列表：
+						注意不要在 ItemsControl 外层再套一个独立 ScrollViewer（那样会传入无限高度 ∞ 导致虚拟化失效），
+						而是把 ScrollViewer 写进 ItemsControl.Template 包裹 PART_ItemsPresenter，并指定 VirtualizingStackPanel。
+					-->
+					<ItemsControl
+						IsVisible="{Binding !IsFilteredQueueEmpty}"
+						ItemsSource="{Binding FilteredTasks}">
+						<ItemsControl.ItemsPanel>
+							<ItemsPanelTemplate>
+								<VirtualizingStackPanel />
+							</ItemsPanelTemplate>
+						</ItemsControl.ItemsPanel>
+						<ItemsControl.Template>
+							<ControlTemplate>
+								<ScrollViewer HorizontalScrollBarVisibility="Disabled">
+									<ItemsPresenter
+										Name="PART_ItemsPresenter"
+										ItemsPanel="{TemplateBinding ItemsPanel}"
+										Margin="0,0,4,0" />
+								</ScrollViewer>
+							</ControlTemplate>
+						</ItemsControl.Template>
+						<ItemsControl.ItemTemplate>
+							<!--
+								【注意】DataTemplate 内部默认 x:DataType 切换为单项 DownloadTaskItem。
+								这里必须再次显式声明 x:DataType，编译期绑定才能校验通过。
+							-->
+							<DataTemplate x:DataType="models:DownloadTaskItem">
+								<Border Classes="QueueCard" Margin="0,0,0,7">
+									<Grid ColumnDefinitions="80,*" ColumnSpacing="12">
+
+										<!-- 左侧缩略图（复用 ThumbnailLoaderService 缓存异步加载） -->
+										<Border
+											Grid.Column="0"
+											Width="80"
+											Height="46"
+											CornerRadius="6"
+											ClipToBounds="True"
+											VerticalAlignment="Center"
+											Background="{DynamicResource AppSubtleBgBrush}">
+											<Panel>
+												<ic:FluentIcon
+													Icon="Video"
+													IconSize="Size20"
+													HorizontalAlignment="Center"
+													VerticalAlignment="Center"
+													Foreground="{DynamicResource AppTextMutedBrush}"
+													IsVisible="{Binding #QueueThumbImage.Source, Converter={x:Static ObjectConverters.IsNull}}" />
+												<Image
+													x:Name="QueueThumbImage"
+													services:AsyncImageLoader.SourceUrl="{Binding ThumbnailUrl}"
+													Stretch="UniformToFill" />
+											</Panel>
+										</Border>
+
+										<!-- 右侧标题、进度条与操作按钮 -->
+										<StackPanel Grid.Column="1" Spacing="6">
 
 											<!-- 标题与徽章 -->
 											<Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
 												<TextBlock
 													Grid.Column="0"
 													Text="{Binding Title}"
-													FontSize="13.5"
+													FontSize="14"
 													FontWeight="SemiBold"
 													TextTrimming="CharacterEllipsis"
 													VerticalAlignment="Center" />
@@ -542,7 +620,7 @@
 														Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).CancelTaskCommand}"
 														CommandParameter="{Binding}">
 														<StackPanel Orientation="Horizontal" Spacing="4">
-															<ic:FluentIcon Icon="Stop" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+															<ic:FluentIcon Icon="Stop" IconSize="Size16" FontSize="12" VerticalAlignment="Center" />
 															<TextBlock Text="取消" VerticalAlignment="Center" />
 														</StackPanel>
 													</Button>
@@ -552,8 +630,19 @@
 														Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RetryTaskCommand}"
 														CommandParameter="{Binding}">
 														<StackPanel Orientation="Horizontal" Spacing="4">
-															<ic:FluentIcon Icon="ArrowClockwise" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+															<ic:FluentIcon Icon="ArrowClockwise" IconSize="Size16" FontSize="12" VerticalAlignment="Center" />
 															<TextBlock Text="重试" VerticalAlignment="Center" />
+														</StackPanel>
+													</Button>
+													<Button
+														Classes="CompactAction"
+														IsVisible="{Binding CanPlayFile}"
+														Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).PlayTaskFileCommand}"
+														CommandParameter="{Binding}"
+														ToolTip.Tip="使用系统默认播放器打开">
+														<StackPanel Orientation="Horizontal" Spacing="4">
+															<ic:FluentIcon Icon="Play" IconSize="Size16" FontSize="12" VerticalAlignment="Center" />
+															<TextBlock Text="播放" VerticalAlignment="Center" />
 														</StackPanel>
 													</Button>
 													<Button
@@ -562,7 +651,7 @@
 														Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).OpenTaskLocationCommand}"
 														CommandParameter="{Binding}">
 														<StackPanel Orientation="Horizontal" Spacing="4">
-															<ic:FluentIcon Icon="FolderOpen" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+															<ic:FluentIcon Icon="FolderOpen" IconSize="Size16" FontSize="12" VerticalAlignment="Center" />
 															<TextBlock Text="打开位置" VerticalAlignment="Center" />
 														</StackPanel>
 													</Button>
@@ -571,7 +660,7 @@
 														Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).ShowTaskLogCommand}"
 														CommandParameter="{Binding}">
 														<StackPanel Orientation="Horizontal" Spacing="4">
-															<ic:FluentIcon Icon="DocumentText" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+															<ic:FluentIcon Icon="DocumentText" IconSize="Size16" FontSize="12" VerticalAlignment="Center" />
 															<TextBlock Text="日志" VerticalAlignment="Center" />
 														</StackPanel>
 													</Button>
@@ -581,16 +670,16 @@
 														Command="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).RemoveTaskCommand}"
 														CommandParameter="{Binding}"
 														ToolTip.Tip="从队列中移除该记录">
-														<ic:FluentIcon Icon="Dismiss" IconSize="Size16" FontSize="13" VerticalAlignment="Center" />
+														<ic:FluentIcon Icon="Dismiss" IconSize="Size16" FontSize="12" VerticalAlignment="Center" />
 													</Button>
 												</StackPanel>
 											</Grid>
 										</StackPanel>
-									</Border>
-								</DataTemplate>
-							</ItemsControl.ItemTemplate>
-						</ItemsControl>
-					</ScrollViewer>
+									</Grid>
+								</Border>
+							</DataTemplate>
+						</ItemsControl.ItemTemplate>
+					</ItemsControl>
 				</Panel>
 			</Grid>
 		</Grid>
@@ -607,7 +696,7 @@
 			<TextBlock
 				Text="{Binding ToastMessage}"
 				Foreground="{DynamicResource AppToastFgBrush}"
-				FontSize="12.5"
+				FontSize="12"
 				TextWrapping="Wrap"
 				MaxWidth="720" />
 		</Border>

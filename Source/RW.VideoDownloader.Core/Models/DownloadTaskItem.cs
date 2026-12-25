@@ -2,7 +2,10 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using RW.Common.Helpers;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 
 namespace RW.VideoDownloader.Core.Models;
@@ -24,6 +27,10 @@ public sealed partial class DownloadTaskItem : ObservableObject {
 	private const int MaxLogLines = 500;
 	private readonly Lock logLock = new();
 	private readonly Queue<string> logLines = new();
+	private readonly HashSet<string> knownTempPaths = new(
+		OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+
+	public event EventHandler? LogUpdated;
 
 	public string TaskId { get; init; } = Guid.NewGuid().ToString("N");
 	public string Url { get; init; } = string.Empty;
@@ -45,6 +52,7 @@ public sealed partial class DownloadTaskItem : ObservableObject {
 	[NotifyPropertyChangedFor(nameof(CanCancel))]
 	[NotifyPropertyChangedFor(nameof(CanRetry))]
 	[NotifyPropertyChangedFor(nameof(CanOpenLocation))]
+	[NotifyPropertyChangedFor(nameof(CanPlayFile))]
 	[NotifyPropertyChangedFor(nameof(IsIndeterminateProgress))]
 	[NotifyPropertyChangedFor(nameof(ProgressSummaryText))]
 	private DownloadTaskStatus status = DownloadTaskStatus.Queued;
@@ -81,6 +89,7 @@ public sealed partial class DownloadTaskItem : ObservableObject {
 
 	[ObservableProperty]
 	[NotifyPropertyChangedFor(nameof(CanOpenLocation))]
+	[NotifyPropertyChangedFor(nameof(CanPlayFile))]
 	[NotifyPropertyChangedFor(nameof(ProgressSummaryText))]
 	private string? outputFilePath;
 
@@ -96,6 +105,7 @@ public sealed partial class DownloadTaskItem : ObservableObject {
 	public bool CanCancel => IsActive;
 	public bool CanRetry => Status is DownloadTaskStatus.Failed or DownloadTaskStatus.Canceled;
 	public bool CanOpenLocation => Status == DownloadTaskStatus.Completed || (OutputFilePath.IsNotBlank() && File.Exists(OutputFilePath));
+	public bool CanPlayFile => Status == DownloadTaskStatus.Completed && OutputFilePath.IsNotBlank() && File.Exists(OutputFilePath);
 
 	/// <summary>
 	/// 严格受控的 ProgressBar 不确定动画门控：仅在活跃后处理或尚未拿到总字节数时为 true。
@@ -154,7 +164,7 @@ public sealed partial class DownloadTaskItem : ObservableObject {
 						try {
 							finalSize = new FileInfo(OutputFilePath).Length;
 						} catch (Exception ex) {
-							System.Diagnostics.Debug.WriteLine(ex);
+							Debug.WriteLine(ex);
 						}
 					}
 					string sizePrefix = finalSize > 0 ? $"{finalSize.FileSizeToString()} · " : string.Empty;
@@ -180,12 +190,14 @@ public sealed partial class DownloadTaskItem : ObservableObject {
 			}
 			logLines.Enqueue(line);
 		}
+		LogUpdated?.Invoke(this, EventArgs.Empty);
 	}
 
 	public void ClearLogs() {
 		lock (logLock) {
 			logLines.Clear();
 		}
+		LogUpdated?.Invoke(this, EventArgs.Empty);
 	}
 
 	public string GetLogSnapshot() {
@@ -194,26 +206,140 @@ public sealed partial class DownloadTaskItem : ObservableObject {
 		}
 	}
 
-	public DownloadTaskRecord ToRecord() => new() {
-		TaskId = TaskId,
-		Url = Url,
-		Title = Title,
-		ThumbnailUrl = ThumbnailUrl,
-		SaveDirectory = SaveDirectory,
-		OutputTemplate = OutputTemplate,
-		Preset = Preset,
-		CustomFormatId = CustomFormatId,
-		QualityBadge = QualityBadge,
-		Status = Status,
-		ProgressPercent = ProgressPercent,
-		DownloadedBytes = DownloadedBytes,
-		TotalBytes = TotalBytes,
-		OutputFilePath = OutputFilePath,
-		ErrorMessage = ErrorMessage,
-		StatusDetail = StatusDetail,
-		CreatedAt = CreatedAt,
-		CompletedAt = CompletedAt
-	};
+	public void RegisterDestinationPath(string? destinationPath) {
+		string trimmed = destinationPath.TrimmedSafeString().Trim('"');
+		if (trimmed.IsBlank()) {
+			return;
+		}
+		lock (logLock) {
+			_ = knownTempPaths.Add(trimmed);
+		}
+	}
+
+	/// <summary>
+	/// 查找当前未完成任务在磁盘上残留的 .part / .ytdl 或未合并分流文件（绝不会包含已完成任务的最终成品文件）。
+	/// </summary>
+	public IReadOnlyList<FileInfo> FindResidualTempFiles() {
+		if (Status == DownloadTaskStatus.Completed) {
+			return [];
+		}
+
+		StringComparer comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+		HashSet<string> candidatePaths = new(comparer);
+
+		List<string> snapshot;
+		lock (logLock) {
+			snapshot = knownTempPaths.ToList();
+		}
+
+		foreach (string basePath in snapshot) {
+			_ = candidatePaths.Add($"{basePath}.part");
+			_ = candidatePaths.Add($"{basePath}.ytdl");
+			if (OutputFilePath.IsBlank() || !comparer.Equals(Path.GetFullPath(basePath), Path.GetFullPath(OutputFilePath))) {
+				_ = candidatePaths.Add(basePath);
+			}
+		}
+
+		// 兜底：从 URL 提取常见视频 ID（如 [MFOZ9Y7ri2k] / [BV1...]），扫描保存目录中带 [ID] 的 .part / .ytdl 文件
+		string? videoId = TryExtractVideoIdFromUrl(Url);
+		if (videoId.IsNotBlank() && SaveDirectory.IsNotBlank() && Directory.Exists(SaveDirectory)) {
+			try {
+				string token = $"[{videoId}]";
+				foreach (string file in Directory.EnumerateFiles(SaveDirectory, "*", SearchOption.TopDirectoryOnly)) {
+					string fileName = Path.GetFileName(file);
+					if (!fileName.Contains(token, StringComparison.OrdinalIgnoreCase)) {
+						continue;
+					}
+					if (fileName.EndsWith(".part", StringComparison.OrdinalIgnoreCase)
+						|| fileName.EndsWith(".ytdl", StringComparison.OrdinalIgnoreCase)
+						|| fileName.Contains(".part-Frag", StringComparison.OrdinalIgnoreCase)) {
+						_ = candidatePaths.Add(file);
+					}
+				}
+			} catch (Exception ex) {
+				Debug.WriteLine(ex);
+			}
+		}
+
+		List<FileInfo> existing = [];
+		foreach (string candidate in candidatePaths) {
+			try {
+				if (File.Exists(candidate)) {
+					existing.Add(new FileInfo(candidate));
+				}
+			} catch (Exception ex) {
+				Debug.WriteLine(ex);
+			}
+		}
+		return existing;
+	}
+
+	public (int DeletedCount, long FreedBytes) DeleteResidualTempFiles() {
+		IReadOnlyList<FileInfo> files = FindResidualTempFiles();
+		int deleted = 0;
+		long freed = 0;
+		foreach (FileInfo info in files) {
+			try {
+				long len = info.Exists ? info.Length : 0;
+				File.Delete(info.FullName);
+				deleted++;
+				freed += len;
+			} catch (Exception ex) {
+				Debug.WriteLine(ex);
+			}
+		}
+		return (deleted, freed);
+	}
+
+	private static string? TryExtractVideoIdFromUrl(string? url) {
+		if (url.IsBlank()) {
+			return null;
+		}
+		Match bvMatch = BilibiliIdRegex().Match(url);
+		if (bvMatch.Success) {
+			return bvMatch.Groups[1].Value;
+		}
+		Match ytMatch = YouTubeIdRegex().Match(url);
+		if (ytMatch.Success) {
+			return ytMatch.Groups[1].Value;
+		}
+		return null;
+	}
+
+	[GeneratedRegex(@"\b(BV[0-9A-Za-z]{10})\b")]
+	private static partial Regex BilibiliIdRegex();
+
+	[GeneratedRegex(@"(?:[?&]v=|youtu\.be/|/shorts/|/live/)([0-9A-Za-z_-]{11})")]
+	private static partial Regex YouTubeIdRegex();
+
+	public DownloadTaskRecord ToRecord() {
+		List<string> pathsSnapshot;
+		lock (logLock) {
+			pathsSnapshot = knownTempPaths.ToList();
+		}
+
+		return new DownloadTaskRecord {
+			TaskId = TaskId,
+			Url = Url,
+			Title = Title,
+			ThumbnailUrl = ThumbnailUrl,
+			SaveDirectory = SaveDirectory,
+			OutputTemplate = OutputTemplate,
+			Preset = Preset,
+			CustomFormatId = CustomFormatId,
+			QualityBadge = QualityBadge,
+			Status = Status,
+			ProgressPercent = ProgressPercent,
+			DownloadedBytes = DownloadedBytes,
+			TotalBytes = TotalBytes,
+			OutputFilePath = OutputFilePath,
+			ErrorMessage = ErrorMessage,
+			StatusDetail = StatusDetail,
+			KnownTempPaths = pathsSnapshot,
+			CreatedAt = CreatedAt,
+			CompletedAt = CompletedAt
+		};
+	}
 
 	public static DownloadTaskItem FromRecord(DownloadTaskRecord record) {
 		DownloadTaskStatus restoredStatus = record.Status;
@@ -223,7 +349,7 @@ public sealed partial class DownloadTaskItem : ObservableObject {
 			detail = "上次退出时未完成，可点击重试断点续传";
 		}
 
-		return new DownloadTaskItem {
+		DownloadTaskItem item = new() {
 			TaskId = record.TaskId.IsNotBlank() ? record.TaskId : Guid.NewGuid().ToString("N"),
 			Url = record.Url,
 			Title = record.Title,
@@ -243,6 +369,14 @@ public sealed partial class DownloadTaskItem : ObservableObject {
 			CreatedAt = record.CreatedAt,
 			CompletedAt = record.CompletedAt
 		};
+
+		if (record.KnownTempPaths is not null) {
+			foreach (string tempPath in record.KnownTempPaths) {
+				item.RegisterDestinationPath(tempPath);
+			}
+		}
+
+		return item;
 	}
 }
 
@@ -263,6 +397,7 @@ public sealed class DownloadTaskRecord {
 	public string? OutputFilePath { get; set; }
 	public string? ErrorMessage { get; set; }
 	public string StatusDetail { get; set; } = string.Empty;
+	public List<string>? KnownTempPaths { get; set; }
 	public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.Now;
 	public DateTimeOffset? CompletedAt { get; set; }
 }

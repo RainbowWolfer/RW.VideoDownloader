@@ -26,7 +26,7 @@
 				TextTrimming="CharacterEllipsis" />
 			<TextBlock
 				Text="{Binding TotalCount, StringFormat='共 {0} 个视频，勾选需要下载的剧集'}"
-				FontSize="12.5"
+				FontSize="12"
 				Foreground="{DynamicResource AppTextMutedBrush}" />
 		</StackPanel>
 
@@ -66,13 +66,13 @@
 								Text="{Binding Index, StringFormat='{}{0:D2}'}"
 								Foreground="{DynamicResource AppTextMutedBrush}"
 								VerticalAlignment="Center"
-								FontSize="12.5" />
+								FontSize="12" />
 							<TextBlock
 								Grid.Column="2"
 								Text="{Binding Title}"
 								TextTrimming="CharacterEllipsis"
 								VerticalAlignment="Center"
-								FontSize="13" />
+								FontSize="14" />
 							<TextBlock
 								Grid.Column="3"
 								Text="{Binding DurationText}"
@@ -90,14 +90,14 @@
 		<Border Grid.Row="3" Classes="SubtlePanel" Padding="14,12">
 			<StackPanel Spacing="12">
 				<Grid ColumnDefinitions="Auto,190,Auto,*,Auto" ColumnSpacing="10">
-					<TextBlock Grid.Column="0" Text="画质" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+					<TextBlock Grid.Column="0" Text="画质" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
 					<ComboBox
 						Grid.Column="1"
 						Classes="CleanCombo"
 						HorizontalAlignment="Stretch"
 						ItemsSource="{Binding Presets}"
 						SelectedItem="{Binding SelectedPreset}" />
-					<TextBlock Grid.Column="2" Text="保存到" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
+					<TextBlock Grid.Column="2" Text="保存到" FontSize="14" VerticalAlignment="Center" Foreground="{DynamicResource AppTextSecondaryBrush}" />
 					<TextBox
 						Grid.Column="3"
 						Classes="CleanInput"
@@ -110,6 +110,7 @@
 					<CheckBox
 						Grid.Column="0"
 						IsChecked="{Binding CreateSubfolder}"
+						FontSize="14"
 						Content="以播放列表标题创建子文件夹并按序号命名" />
 					<Button Grid.Column="1" Classes="SoftAction" Command="{Binding CancelCommand}" Content="取消" />
 					<Button Grid.Column="2" Classes="AccentPrimary" Command="{Binding ConfirmCommand}" Content="{Binding ConfirmButtonText}" />
